@@ -8,6 +8,7 @@
 // -----------------------------------------------------------------------------
 
 import Cocoa
+import Carbon.HIToolbox
 
 @MainActor
 var app: AppDelegate { NSApp.delegate as! AppDelegate }
@@ -67,9 +68,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let sb = NSStoryboard(name: "Main", bundle: nil)
         if let wc = sb.instantiateController(withIdentifier: "EffectWindow") as? NSWindowController {
             createStatusBarMenu()
+            registerHotKeys()
             wc.window?.setContentSize(NSSize(width: 800, height: 600))
             wc.window?.center()
             wc.showWindow(self)
+        }
+    }
+
+    func registerHotKeys() {
+
+        // Control-Option-Command-F toggles full screen mode (also shown in the menu)
+        HotKey(keyCode: kVK_ANSI_F, modifiers: controlKey | optionKey | cmdKey) { [weak self] in
+            self?.windowController?.toggleFillScreen()
         }
     }
 

@@ -43,8 +43,9 @@ extension AppDelegate: NSMenuItemValidation {
         let fill = NSMenuItem(
             title: "Fill Screen",
             action: #selector(fillScreenAction(_:)),
-            keyEquivalent: ""
+            keyEquivalent: "f"
         )
+        fill.keyEquivalentModifierMask = [.control, .option, .command]
         fill.target = self
 
         let background = NSMenuItem(
@@ -136,13 +137,7 @@ extension AppDelegate: NSMenuItemValidation {
 
     @IBAction func fillScreenAction(_ sender: NSMenuItem) {
 
-        if let controller = windowController {
-            if controller.fillsScreen {
-                controller.leaveFillScreen()
-            } else {
-                controller.enterFillScreen()
-            }
-        }
+        windowController?.toggleFillScreen()
     }
 
     @IBAction func backgroundAction(_ sender: NSMenuItem) {

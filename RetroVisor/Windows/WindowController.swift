@@ -111,6 +111,15 @@ class WindowController: NSWindowController, Loggable {
         alert.runModal()
     }
 
+    func toggleFillScreen() {
+
+        if fillsScreen {
+            leaveFillScreen()
+        } else if window?.isMiniaturized == false {
+            enterFillScreen()
+        }
+    }
+
     // Covers the entire screen, even if another app is in full screen mode
     func enterFillScreen() {
 
