@@ -492,6 +492,6 @@ extension MTLTexture {
         let image = NSImage.make(data: mem, rect: CGSize(width: width, height: height))!
         
         // Convert image to texture
-        return image.toTexture(device: device)
+        return image.toTexture(device: device, vflip: false)
     }
 }

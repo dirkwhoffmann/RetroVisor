@@ -109,7 +109,7 @@ namespace sankara {
         // Split components
         Color3 split = RGB2YCC(rgb, u.PAL);
         
-        if (u.BLOOM_ENABLE) {
+        if (u.BLOOM_ENABLE || u.DEBUG_ENABLE) {
             
             // Create the filter math
             float mask = smoothstep(u.BLOOM_THRESHOLD, 1.0, float(split.x));
@@ -118,14 +118,15 @@ namespace sankara {
             bri.write(split.x * mask * 2.0 * u.BLOOM_INTENSITY, gid);
         }
         
-        if (u.CV_ENABLE) {
+        if (u.CV_ENABLE || u.DEBUG_ENABLE) {
             
-            // Prepare the input textures for the composite filter
+            // Prepare the input textures for the composite filter and the debugger
             yc0.write(split.x, gid);
             yc1.write(split.y + 0.5, gid);
             yc2.write(split.z + 0.5, gid);
+        }
 
-        } else {
+        if (!u.CV_ENABLE) {
             
             // Assemble the final ycc texture, so we can bypass the composite filter
             ycc.write(Color4(split.x, split.y + 0.5, split.z + 0.5, 1.0), gid);
@@ -267,10 +268,10 @@ namespace sankara {
             case 2: col = sampleYCC(yc0, sam, uv).xxx; break;
             case 3: col = sampleYCC(yc1, sam, uv).xxx; break;
             case 4: col = sampleYCC(yc2, sam, uv).xxx; break;
-            case 5: col = sampleYCC(bl0, sam, uv).xxx; break;
-            case 6: col = sampleYCC(bl1, sam, uv).xxx; break;
-            case 7: col = sampleYCC(bl2, sam, uv).xxx; break;
-            case 8: col = sampleYCC(bri, sam, uv).xxx; break;
+            case 5: col = sampleYCC(bri, sam, uv).xxx; break;
+            case 6: col = sampleYCC(bl0, sam, uv).xxx; break;
+            case 7: col = sampleYCC(bl1, sam, uv).xxx; break;
+            case 8: col = sampleYCC(bl2, sam, uv).xxx; break;
             case 9: col = sampleRGB(dom, sam, uv, u.DEBUG_MIPMAP); break;
                                 
             default:

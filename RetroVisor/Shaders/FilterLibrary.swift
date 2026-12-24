@@ -109,17 +109,15 @@ class BlurFilter {
 
         func applyBlur(in input: MTLTexture, out output: MTLTexture) {
 
-            switch blurType {
-            case .box:
-                let filter = MPSImageBox(device: output.device, kernelWidth: rw, kernelHeight: rh)
-                filter.encode(commandBuffer: commandBuffer, sourceTexture: input, destinationTexture: output)
-            case .tent:
-                let filter = MPSImageTent(device: output.device, kernelWidth: rw, kernelHeight: rh)
-                filter.encode(commandBuffer: commandBuffer, sourceTexture: input, destinationTexture: output)
-            case .gaussian:
-                let filter = MPSImageGaussianBlur(device: output.device, sigma: sigma)
-                filter.encode(commandBuffer: commandBuffer, sourceTexture: input, destinationTexture: output)
+            let filter: MPSUnaryImageKernel = switch blurType {
+            case .box:      MPSImageBox(device: output.device, kernelWidth: rw, kernelHeight: rh)
+            case .tent:     MPSImageTent(device: output.device, kernelWidth: rw, kernelHeight: rh)
+            case .gaussian: MPSImageGaussianBlur(device: output.device, sigma: sigma)
             }
+
+            // Repeat the border pixels. By default, everything outside is black.
+            filter.edgeMode = .clamp
+            filter.encode(commandBuffer: commandBuffer, sourceTexture: input, destinationTexture: output)
         }
 
         if resampleXY == (1.0,1.0) {

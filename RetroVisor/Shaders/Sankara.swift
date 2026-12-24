@@ -440,7 +440,7 @@ final class Sankara: Shader {
                   
                   [ ShaderSetting(
                     title: "Dotmask Type",
-                    items: [ ("Aperture Grille", 0), ("Shadow Mask", 1), ("Slot Mask", 2) ],
+                    items: [ ("Aperture Grille", 0), ("Slot Mask", 1), ("Shadow Mask", 2) ],
                     value: Binding(
                         key: "DOTMASK_TYPE",
                         get: { [unowned self] in Float(self.uniforms.DOTMASK_TYPE) },
@@ -519,8 +519,8 @@ final class Sankara: Shader {
                              ("Ycc (Chroma 2)", 4),
                              ("Bright Pass", 5),
                              ("Bloom (Luma)", 6),
-                             ("Bloom (Chroma 1)", 7),
-                             ("Bloom (Chroma 2)", 8),
+                             ("Filtered (Chroma 1)", 7),
+                             ("Filtered (Chroma 2)", 8),
                              ("Dotmask", 9) ],
                     value: Binding(
                         key: "DEBUG_TEXTURE",
@@ -588,7 +588,7 @@ final class Sankara: Shader {
             dotMaskNeedsUpdate = true
         }
         
-        if (uniforms.DEBUG_ENABLE != 0 && dbg?.width != crtW || dbg?.height != crtH) {
+        if uniforms.DEBUG_ENABLE != 0 && (dbg?.width != crtW || dbg?.height != crtH) {
 
             dbg = Shader.makeTexture("dbg", width: crtW, height: crtH, pixelFormat: output.pixelFormat)
         }
@@ -647,9 +647,11 @@ final class Sankara: Shader {
         // Pass 2: Emulate composite effects
         //
         
+        // The chroma channels after applying the filters
+        var src1: MTLTexture = yc1, src2: MTLTexture = yc2
+
         if uniforms.CV_ENABLE == 1 {
             
-            var src1: MTLTexture = yc1, src2: MTLTexture = yc2
             var dst1: MTLTexture = bl1, dst2: MTLTexture = bl2
 
             if uniforms.CV_CHROMA_BOOST > 0 {
@@ -708,11 +710,12 @@ final class Sankara: Shader {
         if uniforms.DEBUG_ENABLE == 1 {
             
             debugKernel.apply(commandBuffer: commandBuffer,
-                              textures: [dbg, ycc, yc0, yc1, yc2, bl0, bl1, bl2, bri, dom, dst],
+                              textures: [dbg, ycc, yc0, yc1, yc2, bri, bl0, src1, src2, dom, dst],
                               options: &uniforms,
                               length: MemoryLayout<Uniforms>.stride)
         } else {
             
+            resampler.type = ResampleFilterType(rawValue: uniforms.RESAMPLE_FILTER)!
             resampler.apply(commandBuffer: commandBuffer, in: crt, out: dst)
         }
     }

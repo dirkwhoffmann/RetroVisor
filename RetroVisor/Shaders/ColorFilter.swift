@@ -163,14 +163,16 @@ final class ColorFilter: Shader {
         
         updateTextures(in: input, out: output)
                 
-        // Apply the color split filter
-        colorizer!.apply(commandBuffer: commandBuffer,
-                         textures: [input, col],
-                         options: &uniforms,
-                         length: MemoryLayout<Uniforms>.stride)
-        
+        resampler.type = ResampleFilterType(rawValue: uniforms.RESAMPLE_FILTER)!
+
         if uniforms.FILTER_ENABLE != 0 {
             
+            // Apply the color palette
+            colorizer!.apply(commandBuffer: commandBuffer,
+                             textures: [input, col],
+                             options: &uniforms,
+                             length: MemoryLayout<Uniforms>.stride)
+
             // Blur the source texture
             blurFilter.blurType = BlurFilterType(rawValue: uniforms.BLUR_FILTER)!
             blurFilter.resampleXY = (uniforms.RESAMPLE_SCALE_X, uniforms.RESAMPLE_SCALE_Y)
@@ -183,7 +185,7 @@ final class ColorFilter: Shader {
         } else {
             
             // Rescale to the output texture size
-            resampler.apply(commandBuffer: commandBuffer, in: col, out: output)
+            resampler.apply(commandBuffer: commandBuffer, in: input, out: output)
         }
     }
 }

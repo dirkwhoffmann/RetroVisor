@@ -205,9 +205,9 @@ final class CRTEasy: Shader {
                     title: "Scanline Minimum Brightness",
                     range: 0.0...1.0, step: 0.05,
                     value: Binding(
-                        key: "SCANLINE_BEAM_WIDTH_MAX",
-                        get: { [unowned self] in self.uniforms.SCANLINE_BEAM_WIDTH_MAX },
-                        set: { [unowned self] in self.uniforms.SCANLINE_BEAM_WIDTH_MAX = $0 }),
+                        key: "SCANLINE_BRIGHT_MIN",
+                        get: { [unowned self] in self.uniforms.SCANLINE_BRIGHT_MIN },
+                        set: { [unowned self] in self.uniforms.SCANLINE_BRIGHT_MIN = $0 }),
                 ),
                 
                 ShaderSetting(
