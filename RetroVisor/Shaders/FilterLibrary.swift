@@ -30,6 +30,10 @@ class ResampleFilter {
 
         bilinearFilter = MPSImageBilinearScale(device: ShaderLibrary.device)
         lanczosFilter = MPSImageLanczosScale(device: ShaderLibrary.device)
+
+        // Repeat the border pixels. By default, everything outside is black.
+        bilinearFilter.edgeMode = .clamp
+        lanczosFilter.edgeMode = .clamp
     }
 
     convenience init(type: ResampleFilterType) {

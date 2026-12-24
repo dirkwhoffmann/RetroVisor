@@ -64,8 +64,8 @@ final class ShaderLibrary {
         desc.minFilter = .linear
         desc.magFilter = .linear
         desc.mipFilter = .notMipmapped
-        desc.sAddressMode = .repeat
-        desc.tAddressMode = .repeat
+        desc.sAddressMode = .clampToEdge
+        desc.tAddressMode = .clampToEdge
         return device.makeSamplerState(descriptor: desc)!
     }()
 

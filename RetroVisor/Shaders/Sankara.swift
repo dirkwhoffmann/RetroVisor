@@ -557,6 +557,9 @@ final class Sankara: Shader {
         blurFilter = BlurFilter()
         dilationFilter = DilationFilter()
         pyramid = MPSImageGaussianPyramid(device: ShaderLibrary.device)
+
+        // Repeat the border pixels. By default, everything outside is black.
+        pyramid.edgeMode = .clamp
     }
     
     func updateTextures(commandBuffer: MTLCommandBuffer, in input: MTLTexture, out output: MTLTexture) {
