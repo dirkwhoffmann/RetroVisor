@@ -40,6 +40,13 @@ extension AppDelegate: NSMenuItemValidation {
         )
         freeze.target = self
 
+        let fill = NSMenuItem(
+            title: "Fill Screen",
+            action: #selector(fillScreenAction(_:)),
+            keyEquivalent: ""
+        )
+        fill.target = self
+
         let background = NSMenuItem(
             title: "Run in Background",
             action: #selector(backgroundAction(_:)),
@@ -61,6 +68,7 @@ extension AppDelegate: NSMenuItemValidation {
         )
 
         menu.addItem(freeze)
+        menu.addItem(fill)
         menu.addItem(background)
         menu.addItem(NSMenuItem.separator())
         menu.addItem(record)
@@ -81,7 +89,16 @@ extension AppDelegate: NSMenuItemValidation {
             } else {
                 menuItem.title = "Freeze Effect Window"
             }
-            return true
+            return windowController?.fillsScreen != true
+
+        case #selector(AppDelegate.fillScreenAction(_:)):
+
+            if windowController?.fillsScreen == true {
+                menuItem.title = "Leave Full Screen"
+            } else {
+                menuItem.title = "Fill Screen"
+            }
+            return windowController?.window?.isMiniaturized == false
 
         case #selector(AppDelegate.backgroundAction(_:)):
 
@@ -113,6 +130,17 @@ extension AppDelegate: NSMenuItemValidation {
                 controller.unfreeze()
             } else {
                 controller.freeze()
+            }
+        }
+    }
+
+    @IBAction func fillScreenAction(_ sender: NSMenuItem) {
+
+        if let controller = windowController {
+            if controller.fillsScreen {
+                controller.leaveFillScreen()
+            } else {
+                controller.enterFillScreen()
             }
         }
     }

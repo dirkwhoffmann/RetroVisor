@@ -30,6 +30,13 @@ class WindowController: NSWindowController, Loggable {
     // Indicates if the window is passive (click-through state)
     var isFrozen: Bool { return window?.ignoresMouseEvents ?? false }
 
+    // Indicates if the window covers the entire screen
+    var fillsScreen: Bool { return effectWindow?.fillsScreen ?? false }
+
+    // Window properties to restore when the window no longer fills the screen
+    private var restoreFrame: NSRect = .zero
+    private var restoreFrozen: Bool = false
+
     // Indicates if the window is invisible (but still active)
     var invisible: Bool = false {
         didSet {
@@ -53,7 +60,9 @@ class WindowController: NSWindowController, Loggable {
 
         let window = self.window as! EffectWindow
 
-        // Setup the window
+        // Setup the window (panels hide by default if another app gets active)
+        window.hidesOnDeactivate = false
+        window.isExcludedFromWindowsMenu = false
         window.hasShadow = true
         window.level = .floating
         window.titleVisibility = .hidden
@@ -71,6 +80,13 @@ class WindowController: NSWindowController, Loggable {
 
         // Launch the streamer
         streamer.enqueue(.start)
+
+        // Get informed when the screen layout changes
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(screenParametersDidChange(_:)),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil)
     }
 
     // Tells the Metal view how many screen pixels the window covers
@@ -95,49 +111,101 @@ class WindowController: NSWindowController, Loggable {
         alert.runModal()
     }
 
+    // Covers the entire screen, even if another app is in full screen mode
+    func enterFillScreen() {
+
+        guard let window = effectWindow, !window.fillsScreen else { return }
+        guard let screen = window.screen ?? NSScreen.main else { return }
+
+        restoreFrame = window.frame
+        restoreFrozen = isFrozen
+
+        // Take the window out while it joins the spaces of other applications
+        window.orderOut(nil)
+
+        window.fillsScreen = true
+        window.ignoresMouseEvents = true
+        window.removeAccessory(ofType: IconBarViewController.self)
+        window.styleMask = [.borderless, .nonactivatingPanel]
+        window.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary]
+        window.hasShadow = false
+        updateBorder()
+
+        window.setFrame(screen.frame, display: true)
+        window.orderFrontRegardless()
+    }
+
+    func leaveFillScreen() {
+
+        guard let window = effectWindow, window.fillsScreen else { return }
+
+        window.orderOut(nil)
+
+        window.fillsScreen = false
+        window.collectionBehavior = []
+        window.hasShadow = true
+        if restoreFrozen { freeze() } else { unfreeze() }
+        window.updateRecIcon()
+
+        window.setFrame(restoreFrame, display: true)
+        window.orderFrontRegardless()
+    }
+
+    @objc func screenParametersDidChange(_ notification: Notification) {
+
+        guard let window = effectWindow, window.fillsScreen else { return }
+
+        // Adapt to the new screen size
+        if let screen = window.screen ?? NSScreen.main, window.frame != screen.frame {
+            window.setFrame(screen.frame, display: true)
+        }
+    }
+
+    // Draws a blue border around the window if it can be moved
+    private func updateBorder() {
+
+        guard let contentView = window?.contentView else { return }
+
+        contentView.wantsLayer = true
+        contentView.layer?.borderColor = NSColor.systemBlue.cgColor
+        contentView.layer?.borderWidth = isFrozen ? 0 : 2
+        contentView.layer?.cornerRadius = isFrozen ? 0 : NSWindow.cornerRadius
+    }
+
     func freeze() {
+
+        if fillsScreen { return }
 
         let window = self.window as! TrackingWindow
 
         window.ignoresMouseEvents = true
-        window.styleMask = [.titled, .nonactivatingPanel, .fullSizeContentView]
+        window.styleMask = [.titled, .fullSizeContentView]
 
         Task { @MainActor [weak self] in
 
             // Wait one runloop cycle after styleMask change
             try? await Task.sleep(nanoseconds: 0)
 
-            if let contentView = self?.window!.contentView {
-
-                contentView.wantsLayer = true
-                let layer = self!.window!.contentView!.layer!
-                layer.borderWidth = 0
-                layer.cornerRadius = 0
-            }
+            self?.updateBorder()
         }
     }
 
     func unfreeze() {
 
+        if fillsScreen { return }
+
         let window = self.window as! TrackingWindow
 
         window.ignoresMouseEvents = false
         window.styleMask = [.titled, .closable, .resizable, .miniaturizable,
-                            .nonactivatingPanel, .fullSizeContentView]
+                            .fullSizeContentView]
 
         Task { @MainActor [weak self] in
 
             // Wait one runloop cycle after styleMask change
             try? await Task.sleep(nanoseconds: 0)
 
-            if let contentView = self?.window!.contentView {
-
-                contentView.wantsLayer = true
-                let layer = self!.window!.contentView!.layer!
-                layer.borderColor = NSColor.systemBlue.cgColor
-                layer.borderWidth = 2
-                layer.cornerRadius = NSWindow.cornerRadius
-            }
+            self?.updateBorder()
         }
     }
 }
@@ -210,6 +278,9 @@ extension WindowController: StreamerDelegate {
     }
 
     func streamDidStop(error: Error?) {
+
+        // Don't cover the screen with a still image that can't be clicked
+        leaveFillScreen()
 
         if let image = NSImage(systemSymbolName: "pause.circle", accessibilityDescription: nil) {
             effectWindow?.showPauseOverlay(image: image) {

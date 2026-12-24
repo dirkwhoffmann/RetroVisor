@@ -21,21 +21,30 @@ class EffectWindow: TrackingWindow {
             if onAir != oldValue {
 
                 log("onAir = \(onAir)")
-
-                let icons = [
-                    BarIcon(
-                        image: NSImage(named: "Recording")!,
-                        height: 20
-                    ) {
-                        self.log("Rec clicked")
-                    }
-                ]
-
-                removeAccessory(ofType: IconBarViewController.self)
-                let iconBar = IconBarViewController(icons: onAir ? icons : [])
-                addTitlebarAccessoryViewController(iconBar)
+                updateRecIcon()
             }
         }
+    }
+
+    func updateRecIcon() {
+
+        // Without a title bar, accessing the accessories raises an exception
+        if !styleMask.contains(.titled) { return }
+
+        removeAccessory(ofType: IconBarViewController.self)
+        if !onAir { return }
+
+        let icons = [
+            BarIcon(
+                image: NSImage(named: "Recording")!,
+                height: 20
+            ) {
+                self.log("Rec clicked")
+            }
+        ]
+
+        let iconBar = IconBarViewController(icons: icons)
+        addTitlebarAccessoryViewController(iconBar)
     }
 
     func showPauseOverlay(image: NSImage, clickHandler: (() -> Void)? = nil) {

@@ -31,6 +31,12 @@ import AppKit
  *    The class provides helper methods for converting points between screen
  *    coordinates, window coordinates, and content view coordinates. These methods
  *    are useful for tasks such as mapping mouse positions or aligning UI elements.
+ *
+ * 4. Full Screen Overlay
+ *
+ *    The window can cover an entire screen, including the full screen spaces of
+ *    other applications. macOS grants this to panels, only. Apart from this mode,
+ *    the class behaves like a standard window.
  */
 
 @MainActor
@@ -63,13 +69,16 @@ extension TrackingWindowDelegate {
 }
 
 @MainActor
-class TrackingWindow: NSWindow, Loggable {
+class TrackingWindow: NSPanel, Loggable {
 
     // The window delegate
     var trackingDelegate: TrackingWindowDelegate?
 
     // Enables window dragging by clicking anywhere inside the window
     var dragAnywhere: Bool = true
+
+    // Indicates if the window covers the entire screen
+    var fillsScreen: Bool = false
 
     // Enables debug output to the console
     nonisolated static let logging: Bool = false
@@ -80,7 +89,7 @@ class TrackingWindow: NSWindow, Loggable {
     var liveFrame: NSRect {
 
         var result = trackedFrame
-        if let screen = self.screen {
+        if let screen = self.screen, !fillsScreen {
             result.origin.y = min(result.origin.y, screen.visibleFrame.maxY - result.height)
         }
         return result
@@ -127,7 +136,25 @@ class TrackingWindow: NSWindow, Loggable {
     override func awakeFromNib() {
 
         super.awakeFromNib()
-        Task { @MainActor in delegate = self }
+        Task { @MainActor in
+
+            delegate = self
+
+            // Catch up on movements that happened before the delegate was set
+            trackedFrame = frame
+        }
+    }
+
+    override var canBecomeMain: Bool { !fillsScreen && isVisible }
+    override var canBecomeKey: Bool { !fillsScreen && super.canBecomeKey }
+
+    // Panels close when the user hits the escape key. Standard windows don't.
+    override func cancelOperation(_ sender: Any?) { }
+
+    // Permits the window to cover the menu bar when it fills the screen
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+
+        return fillsScreen ? frameRect : super.constrainFrameRect(frameRect, to: screen)
     }
     
     private func recordLocations() {

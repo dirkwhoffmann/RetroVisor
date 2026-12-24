@@ -25,11 +25,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var statusItem: NSStatusItem?
 
     var windowController: WindowController? {
-        return NSApplication.shared.windows.first?.windowController as? WindowController
+        return NSApplication.shared.windows.lazy.compactMap { $0.windowController as? WindowController }.first
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
 
+        windowController?.leaveFillScreen()
         windowController?.unfreeze()
         return true
     }
@@ -55,7 +56,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        return true
+
+        // Entering or leaving full screen mode takes the effect window out briefly
+        guard let window = windowController?.window else { return true }
+        return !window.isVisible && !window.isMiniaturized
     }
 
     func showEffectWindow() {
