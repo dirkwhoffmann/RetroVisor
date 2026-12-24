@@ -45,6 +45,7 @@ protocol TrackingWindowDelegate {
     func windowDidStopResize(_ window: TrackingWindow)
     func windowWasDoubleClicked(_ window: TrackingWindow)
     func windowDidChangeScreen(_ window: TrackingWindow)
+    func windowDidChangeScale(_ window: TrackingWindow)
 }
 
 extension TrackingWindowDelegate {
@@ -58,6 +59,7 @@ extension TrackingWindowDelegate {
     func windowDidStopResize(_ window: TrackingWindow) {}
     func windowWasDoubleClicked(_ window: TrackingWindow) {}
     func windowDidChangeScreen(_ window: TrackingWindow) {}
+    func windowDidChangeScale(_ window: TrackingWindow) {}
 }
 
 @MainActor
@@ -271,5 +273,16 @@ extension TrackingWindow : NSWindowDelegate {
         trackedFrame = frame
         log("windowDidChangeScreen(\(self))")
         trackingDelegate?.windowDidChangeScreen(self)
+    }
+
+    func windowDidChangeBackingProperties(_ notification: Notification) {
+
+        // Ignore color space changes
+        let key = NSWindow.oldScaleFactorUserInfoKey
+        if notification.userInfo?[key] as? CGFloat == backingScaleFactor { return }
+
+        trackedFrame = frame
+        log("windowDidChangeScale(\(self))")
+        trackingDelegate?.windowDidChangeScale(self)
     }
 }

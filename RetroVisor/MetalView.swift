@@ -122,8 +122,16 @@ class MetalView: MTKView, Loggable, MTKViewDelegate {
     var dwn: MTLTexture?    // Cropped and downsampled input texture
     var dst: MTLTexture?    // Destination texture rendered in the effect window
 
-    // Proposed size of the destination texture (picked up in update textures)
+    // Window size in screen pixels (picked up in update textures)
     var dstSize: MTLSize?
+
+    // Enlargement of the destination texture compared to the screen. The value is
+    // greater than 1 if the shader needs more pixels than a standard display has.
+    var renderScale: Int {
+
+        let scale = trackingWindow.scaleFactor
+        return max(1, (ShaderLibrary.shared.currentShader.minScale + scale - 1) / scale)
+    }
     
     // Timestamp associated with the src texture
     var timestamp: CMTime?
@@ -278,11 +286,14 @@ class MetalView: MTKView, Loggable, MTKViewDelegate {
         // Update the output texture if necessary
         if let dstSize = dstSize {
             
-            if dst?.width != dstSize.width || dst?.height != dstSize.height {
+            let dstW = dstSize.width * renderScale
+            let dstH = dstSize.height * renderScale
+
+            if dst?.width != dstW || dst?.height != dstH {
                 
                 let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
-                                                                          width: dstSize.width,
-                                                                          height: dstSize.height,
+                                                                          width: dstW,
+                                                                          height: dstH,
                                                                           mipmapped: false)
                 descriptor.usage = [.renderTarget, .shaderRead, .shaderWrite]
                 
@@ -386,7 +397,9 @@ class MetalView: MTKView, Loggable, MTKViewDelegate {
 
         if let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: renderPass3) {
 
-            let sampler = animates ? ShaderLibrary.linear : ShaderLibrary.nearest
+            // Average neighboring pixels if the texture is finer than the screen
+            let shrinks = Float(renderScale) > zoom
+            let sampler = animates || shrinks ? ShaderLibrary.linear : ShaderLibrary.nearest
 
             encoder.setRenderPipelineState(pipelineState)
             encoder.setVertexBuffer(vertexBuffer, offset: 0, index: 0)

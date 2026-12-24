@@ -76,8 +76,6 @@ extension Float {
 extension CGRect {
 
     static let unity = CGRect(x: 0.0, y: 0.0, width: 1.0, height: 1.0)
-
-    static var scaleFactor: Int { Int(NSScreen.main?.backingScaleFactor ?? 2) }
 }
 
 extension NSSize {
@@ -97,12 +95,10 @@ extension NSFont {
     }
 }
 
-extension NSScreen {
-
-    static var scaleFactor: Int { Int(NSScreen.main?.backingScaleFactor ?? 2) }
-}
-
 extension NSWindow {
+
+    // Pixels per point on the screen showing this window (2 = Retina, 1 = standard)
+    var scaleFactor: Int { max(1, Int(backingScaleFactor)) }
 
     static var cornerRadius: CGFloat {
 

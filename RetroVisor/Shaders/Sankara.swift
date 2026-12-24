@@ -154,6 +154,9 @@ final class Sankara: Shader {
     // Indicates whether the dot mask needs to be rebuild
     var dotMaskNeedsUpdate: Bool = true
     
+    // Scanlines, blur, and mask dots are measured in pixels and tuned for Retina
+    override var minScale: Int { 2 }
+
     init() {
         
         super.init(name: "Sankara")

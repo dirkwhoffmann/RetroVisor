@@ -73,6 +73,16 @@ class WindowController: NSWindowController, Loggable {
         streamer.enqueue(.start)
     }
 
+    // Tells the Metal view how many screen pixels the window covers
+    func updateOutputSize() {
+
+        guard let window = window else { return }
+
+        metalView?.dstSize = MTLSize(width: window.scaleFactor * Int(window.frame.width),
+                                     height: window.scaleFactor * Int(window.frame.height),
+                                     depth: 1)
+    }
+
     func showPermissionAlert() {
 
         let alert = NSAlert()
@@ -143,13 +153,10 @@ extension WindowController: TrackingWindowDelegate {
 
     func windowDidStopResize(_ window: TrackingWindow) {
 
-        let width = NSScreen.scaleFactor * Int(window.frame.width)
-        let height = NSScreen.scaleFactor * Int(window.frame.height)
-
         metalView!.intensity.target = 0.0
         metalView!.intensity.steps = 15
         
-        metalView!.dstSize = MTLSize(width: width, height: height, depth: 1)
+        updateOutputSize()
 
         // metalView!.updateTextures(rect: window.frame)
 
@@ -179,6 +186,13 @@ extension WindowController: TrackingWindowDelegate {
 
     func windowDidChangeScreen(_ window: TrackingWindow) {
 
+        updateOutputSize()
+        streamer.enqueue(.start)
+    }
+
+    func windowDidChangeScale(_ window: TrackingWindow) {
+
+        updateOutputSize()
         streamer.enqueue(.start)
     }
 }

@@ -115,6 +115,9 @@ class Streamer: NSObject, Loggable, SCStreamDelegate {
                     continue
                 }
 
+                // Prevent a second launch before the task runs
+                state = .launching
+
                 Task { @MainActor [weak self] in
 
                     await self?.launch()
@@ -146,13 +149,13 @@ class Streamer: NSObject, Loggable, SCStreamDelegate {
 
     func updateRects() {
 
-        guard let window = self.window else { return }
+        guard let window = self.window, let screen = window.screen else { return }
 
         var newSourceRect = window.screenCoordinates
         var newCaptureRect: CGRect?
         var newTextureRect: CGRect?
 
-        let origin = window.screen!.frame.origin
+        let origin = screen.frame.origin
         newSourceRect = CGRect(x: newSourceRect.origin.x - origin.x,
                                y: newSourceRect.origin.y + origin.y,
                                width: newSourceRect.width,
@@ -264,9 +267,10 @@ class Streamer: NSObject, Loggable, SCStreamDelegate {
             // Configure video capture
             let rect = captureRect ?? display!.frame
             if settings.captureMode == .cutout { config.sourceRect = rect }
+            let scale = window!.scaleFactor
             config.showsCursor = false
-            config.width = Int(rect.width) * NSScreen.scaleFactor
-            config.height = Int(rect.height) * NSScreen.scaleFactor
+            config.width = Int(rect.width) * scale
+            config.height = Int(rect.height) * scale
             config.pixelFormat = kCVPixelFormatType_32BGRA
             config.colorSpaceName = CGColorSpace.sRGB
             config.queueDepth = settings.queueDepth
@@ -285,6 +289,9 @@ class Streamer: NSObject, Loggable, SCStreamDelegate {
             needsRestart = false
 
             log("Lauch completed")
+
+            // Start over if the window has moved to a different screen in the meantime
+            if window?.screen != screen || window?.scaleFactor != scale { enqueue(.start) }
 
         } catch {
 

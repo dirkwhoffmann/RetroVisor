@@ -41,6 +41,10 @@ class Shader : Loggable {
 
     // Delegate
     var delegate: ShaderDelegate?
+
+    // The minimum number of texture pixels per point this shader is made for. On
+    // standard displays, a value of 2 lets the shader run at Retina resolution.
+    var minScale: Int { 1 }
     
     init(name: String) {
 
