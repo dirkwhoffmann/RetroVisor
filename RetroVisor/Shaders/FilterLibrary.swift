@@ -53,6 +53,7 @@ class ResampleFilter {
 
             filter.scaleTransform = transformPtr
             filter.encode(commandBuffer: commandBuffer, sourceTexture: input, destinationTexture: output)
+            filter.scaleTransform = nil
         }
     }
     
