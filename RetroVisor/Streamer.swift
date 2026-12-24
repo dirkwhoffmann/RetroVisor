@@ -243,6 +243,13 @@ class Streamer: NSObject, Loggable, SCStreamDelegate {
             }
             log("Effect window found (on screen: \(mainWindow.isOnScreen))")
 
+            // Stop the old stream. An error only means that it isn't running any more.
+            if let oldStream = stream {
+
+                stream = nil
+                try? await oldStream.stopCapture()
+            }
+
             // Create a content filter with the effect window excluded
             filter = SCContentFilter(display: display!,
                                      excludingApplications: [],
@@ -300,8 +307,14 @@ class Streamer: NSObject, Loggable, SCStreamDelegate {
 
     nonisolated func stream(_ stream: SCStream, didStopWithError error: Error) {
 
+        let id = ObjectIdentifier(stream)
+
         Task { @MainActor in
 
+            // Ignore streams that have already been replaced
+            guard let current = self.stream, ObjectIdentifier(current) == id else { return }
+
+            self.stream = nil
             state = .idle
             delegate?.streamDidStop(error: error)
         }
