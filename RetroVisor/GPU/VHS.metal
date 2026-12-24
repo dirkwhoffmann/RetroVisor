@@ -95,8 +95,9 @@ namespace vhs {
             return;
         }
 
-        float2 texSize = float2(inTexture.get_width(), inTexture.get_height());
-        float2 vTexCoord = float2(gid) / texSize;
+        // Sample at pixel centers. The input texture may be smaller than the output.
+        float2 outSize = float2(outTexture.get_width(), outTexture.get_height());
+        float2 vTexCoord = (float2(gid) + 0.5) / outSize;
 
         float iTime = fmod(float(uniforms.frameCount), 7.0);
 
