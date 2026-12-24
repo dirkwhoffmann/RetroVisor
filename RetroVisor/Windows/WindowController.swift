@@ -123,6 +123,10 @@ class WindowController: NSWindowController, Loggable {
         // Take the window out while it joins the spaces of other applications
         window.orderOut(nil)
 
+        // Hide the Dock icon. Otherwise, macOS doesn't show the menu of the status
+        // bar item while another app is in full screen mode.
+        NSApp.setActivationPolicy(.accessory)
+
         window.fillsScreen = true
         window.ignoresMouseEvents = true
         window.removeAccessory(ofType: IconBarViewController.self)
@@ -140,6 +144,9 @@ class WindowController: NSWindowController, Loggable {
         guard let window = effectWindow, window.fillsScreen else { return }
 
         window.orderOut(nil)
+
+        // Bring back the Dock icon
+        NSApp.setActivationPolicy(.regular)
 
         window.fillsScreen = false
         window.collectionBehavior = []
