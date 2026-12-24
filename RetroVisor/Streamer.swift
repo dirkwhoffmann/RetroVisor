@@ -203,11 +203,15 @@ class Streamer: NSObject, Loggable, SCStreamDelegate {
         log("Launching streamer...")
         state = .launching
 
+        // Permit another attempt if something goes wrong
+        defer { if state == .launching { state = .idle } }
+
         do {
 
-            // Get the display to capture
+            // Get the display to capture. Don't ask for on-screen windows only: when
+            // the app starts, the effect window may not be reported as such, yet.
             let content = try await SCShareableContent.excludingDesktopWindows(
-                false, onScreenWindowsOnly: true
+                false, onScreenWindowsOnly: false
             )
 
             // Match the NSWindow's screen to a SCDisplay
@@ -227,16 +231,22 @@ class Streamer: NSObject, Loggable, SCStreamDelegate {
             // Compute the capture coordinates
             updateRects()
 
-            // Create a content filter with the main window excluded
-            let excludedApps = content.applications.filter { app in
-                Bundle.main.bundleIdentifier == app.bundleIdentifier
-            }
-            let mainWindow = content.windows.filter { win in
+            // Find the effect window. Never capture without excluding it, because the
+            // window would show itself (mirror tunnel effect). Try again later instead.
+            guard let mainWindow = content.windows.first(where: { win in
                 window!.windowNumber == win.windowID
+            }) else {
+                log("Could not find the effect window. Trying again...", .warning)
+                try await Task.sleep(nanoseconds: 100_000_000)
+                enqueue(.start)
+                return
             }
+            log("Effect window found (on screen: \(mainWindow.isOnScreen))")
+
+            // Create a content filter with the effect window excluded
             filter = SCContentFilter(display: display!,
-                                     excludingApplications: mainWindow.isEmpty ? excludedApps : [],
-                                     exceptingWindows: mainWindow)
+                                     excludingApplications: [],
+                                     exceptingWindows: [mainWindow])
 
             // Configure the stream
             let config = SCStreamConfiguration()
