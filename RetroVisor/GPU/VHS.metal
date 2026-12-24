@@ -1,138 +1,149 @@
-#include <metal_stdlib>
+// -----------------------------------------------------------------------------
+// This file is part of RetroVisor
+//
+// Copyright (C) Dirk W. Hoffmann. www.dirkwhoffmann.de
+// Licensed under the GNU General Public License v3
+//
+// See https://www.gnu.org for license information
+// -----------------------------------------------------------------------------
+
+#include "MathToolbox.metal"
+#include "ColorToolbox.metal"
+
 using namespace metal;
+
+/* Emulates a picture that has been recorded and played back by a VHS recorder.
+ *
+ * The recorder splits the picture into luma and chroma. Both are stored with a
+ * limited bandwidth, which is particularly low for chroma. This is done in three
+ * steps:
+ *
+ *   1. The 'record' kernel converts the picture to YIQ. It also displaces the
+ *      lines, because the tape doesn't run at a perfectly constant speed.
+ *   2. Two blur filters limit the bandwidth of luma and chroma (see VHS.swift).
+ *   3. The 'playback' kernel puts both signals together and adds tape noise.
+ *
+ * All sizes are relative to the picture. Hence, the effect looks the same in
+ * all window sizes and on all displays.
+ */
 
 namespace vhs {
 
     struct Uniforms {
-        float wiggle;
-        float smear;
-        int frameCount;
-        int frameDirection;
-        float2 resolution;
-        float2 window;
+
+        float COLOR_BLEED;
+        float COLOR_DELAY;
+        float SOFTNESS;
+        float SHARPENING;
+        float JITTER;
+        float NOISE;
+        float HEAD_SWITCHING;
+        uint  FRAME;
     };
 
-    // YIQ / RGB Conversions
-    inline float3 rgb2yiq(float3 c) {
-        return float3(
-            (0.2989 * c.x + 0.5959 * c.y + 0.2115 * c.z),
-            (0.5870 * c.x - 0.2744 * c.y - 0.5229 * c.z),
-            (0.1140 * c.x - 0.3216 * c.y + 0.3114 * c.z)
-        );
+    // Number of visible lines in a field and in a frame
+    constant constexpr float FIELD_LINES = 240.0;
+    constant constexpr float FRAME_LINES = 480.0;
+
+    // Height of the distorted area at the bottom where the recorder switches heads
+    constant constexpr float SWITCH_AREA = 7.0 / FIELD_LINES;
+
+    //
+    // Random numbers
+    //
+
+    // Scrambles the bits of a number (finalizer of MurmurHash3, public domain)
+    inline uint scramble(uint x) {
+
+        x ^= x >> 16; x *= 0x85EBCA6B;
+        x ^= x >> 13; x *= 0xC2B2AE35;
+        x ^= x >> 16;
+        return x;
     }
 
-    inline float3 yiq2rgb(float3 c) {
-        return float3(
-            (1.0 * c.x + 1.0 * c.y + 1.0 * c.z),
-            (0.956 * c.x - 0.2720 * c.y - 1.1060 * c.z),
-            (0.6210 * c.x - 0.6474 * c.y + 1.7046 * c.z)
-        );
+    // Returns a random number between -1 and 1 for a grid point
+    inline float random(int x, int y, uint seed) {
+
+        uint value = scramble(uint(x) + scramble(uint(y) + scramble(seed)));
+        return float(value >> 8) / float(0x7FFFFF) - 1.0;
     }
 
-    inline float2 Circle(float Start, float Points, float Point) {
-        float Rad = (3.141592 * 2.0 * (1.0 / Points)) * (Point + Start);
-        return float2(-(.3 + Rad), cos(Rad));
+    // Connects the random numbers of a row by a smooth curve
+    inline float smoothRandom(float x, int y, uint seed) {
+
+        int cell = int(floor(x));
+        return mix(random(cell, y, seed), random(cell + 1, y, seed), smoothstep(0.0, 1.0, fract(x)));
     }
 
-    inline float3 Blur(float2 uv, float d, float iTime, texture2d<float, access::sample> tex, sampler s) {
-        float b = 1.0;
-        float t = 0.0;
-        float2 PixelOffset = float2(d + .0005 * t, 0.0);
+    // Returns the position within the head switching area (0 = above, 1 = bottom)
+    inline float switchArea(float y) {
 
-        float Start = 2.0 / 14.0;
-        float2 Scale = 0.66 * 4.0 * 2.0 * PixelOffset;
-
-        float3 N0 = tex.sample(s, uv + Circle(Start, 14.0, 0.0) * Scale).rgb;
-        float3 N1 = tex.sample(s, uv + Circle(Start, 14.0, 1.0) * Scale).rgb;
-        float3 N2 = tex.sample(s, uv + Circle(Start, 14.0, 2.0) * Scale).rgb;
-        float3 N3 = tex.sample(s, uv + Circle(Start, 14.0, 3.0) * Scale).rgb;
-        float3 N4 = tex.sample(s, uv + Circle(Start, 14.0, 4.0) * Scale).rgb;
-        float3 N5 = tex.sample(s, uv + Circle(Start, 14.0, 5.0) * Scale).rgb;
-        float3 N6 = tex.sample(s, uv + Circle(Start, 14.0, 6.0) * Scale).rgb;
-        float3 N7 = tex.sample(s, uv + Circle(Start, 14.0, 7.0) * Scale).rgb;
-        float3 N8 = tex.sample(s, uv + Circle(Start, 14.0, 8.0) * Scale).rgb;
-        float3 N9 = tex.sample(s, uv + Circle(Start, 14.0, 9.0) * Scale).rgb;
-        float3 N10 = tex.sample(s, uv + Circle(Start, 14.0, 10.0) * Scale).rgb;
-        float3 N11 = tex.sample(s, uv + Circle(Start, 14.0, 11.0) * Scale).rgb;
-        float3 N12 = tex.sample(s, uv + Circle(Start, 14.0, 12.0) * Scale).rgb;
-        float3 N13 = tex.sample(s, uv + Circle(Start, 14.0, 13.0) * Scale).rgb;
-        float3 N14 = tex.sample(s, uv).rgb;
-
-        float4 clr = tex.sample(s, uv);
-        float W = 1.0 / 15.0;
-
-        clr.rgb = (N0 * W) + (N1 * W) + (N2 * W) + (N3 * W) + (N4 * W) +
-                  (N5 * W) + (N6 * W) + (N7 * W) + (N8 * W) + (N9 * W) +
-                  (N10 * W) + (N11 * W) + (N12 * W) + (N13 * W) + (N14 * W);
-                  
-        return clr.rgb * b;
+        return saturate((y - 1.0 + SWITCH_AREA) / SWITCH_AREA);
     }
 
-    inline float onOff(float a, float b, float c, float framecount) {
-        return step(c, sin((framecount * 0.001) + a * cos((framecount * 0.001) * b)));
-    }
+    //
+    // Step 1: Recording
+    //
 
-    inline float2 jumpy(float2 uv, float framecount, float wiggle) {
-        float2 look = uv;
-        float window = 1.0 / (1.0 + 80.0 * (look.y - fmod(framecount / 4.0, 1.0)) * (look.y - fmod(framecount / 4.0, 1.0)));
-        look.x += 0.05 * sin(look.y * 10.0 + framecount) / 20.0 * onOff(4.0, 4.0, 0.3, framecount) * (0.5 + cos(framecount * 20.0)) * window;
-        float vShift = (0.1 * wiggle) * 0.4 * onOff(2.0, 3.0, 0.9, framecount) * (sin(framecount) * sin(framecount * 20.0) + (0.5 + 0.1 * sin(framecount * 200.0) * cos(framecount)));
-        look.y = fmod(look.y - 0.01 * vShift, 1.0);
-        
-        // Ensure wrap behavior for fmod
-        if (look.y < 0.0) look.y += 1.0;
-        
-        return look;
-    }
-
-    kernel void vhsEffect(texture2d<float, access::sample> inTexture [[texture(0)]],
-                          texture2d<float, access::write> outTexture [[texture(1)]],
-                          constant Uniforms &uniforms [[buffer(0)]],
-                          sampler linearSampler [[sampler(0)]],
-                          uint2 gid [[thread_position_in_grid]])
+    kernel void record(texture2d<half, access::sample> src  [[ texture(0) ]],
+                       texture2d<half, access::write>  dst  [[ texture(1) ]],
+                       constant Uniforms               &u   [[ buffer(0)  ]],
+                       sampler                         sam  [[ sampler(0) ]],
+                       uint2                           gid  [[ thread_position_in_grid ]])
     {
-        if (gid.x >= outTexture.get_width() || gid.y >= outTexture.get_height()) {
-            return;
-        }
+        Coord2 uv = (Coord2(gid) + 0.5) / Coord2(dst.get_width(), dst.get_height());
+        int line = int(uv.y * FIELD_LINES);
 
-        // Sample at pixel centers. The input texture may be smaller than the output.
-        float2 outSize = float2(outTexture.get_width(), outTexture.get_height());
-        float2 vTexCoord = (float2(gid) + 0.5) / outSize;
+        // Slow speed variations bend the picture. The bends change every 16 frames.
+        uint period = u.FRAME / 16;
+        float bend = mix(smoothRandom(uv.y * 5.0, period, 1),
+                         smoothRandom(uv.y * 5.0, period + 1, 1),
+                         float(u.FRAME % 16) / 16.0);
 
-        float iTime = fmod(float(uniforms.frameCount), 7.0);
+        // Fast speed variations displace single lines
+        float shake = random(line, u.FRAME, 2);
+        float shift = u.JITTER * (0.006 * bend + 0.0015 * shake);
 
-        float d = 0.1 - ceil(fmod(iTime / 3.0, 1.0) + 0.5) * 0.1;
-        float2 uv = jumpy(vTexCoord, iTime, uniforms.wiggle);
+        // Below the head switching point, the lines are out of sync
+        float area = switchArea(uv.y);
+        shift += u.HEAD_SWITCHING * area * (0.08 * area + 0.02 * random(line, u.FRAME, 3));
 
-        float s = 0.0001 * -d + 0.0001 * uniforms.wiggle * sin(iTime);
-        float e = min(.30, pow(max(0.0, cos(uv.y * 4.0 + .3) - .75) * (s + 0.5) * 1.0, 3.0)) * 25.0;
-        float r = (iTime * (2.0 * s));
-        
-        uv.x += abs(r * pow(min(.003, (-uv.y + (.01 * fmod(iTime, 17.0)))) * 3.0, 2.0));
+        Color3 rgb = src.sample(sam, Coord2(uv.x + shift, uv.y)).rgb;
+        dst.write(Color4(RGB2YIQ(rgb), 1.0), gid);
+    }
 
-        d = .051 + abs(sin(s / 4.0));
-        float c = max(0.0001, .002 * d) * uniforms.smear;
-        
-        float4 finalColor;
-        
-        // Y Channel Blur
-        finalColor.xyz = Blur(uv, c + c * uv.x, iTime, inTexture, linearSampler);
-        float y = rgb2yiq(finalColor.xyz).r;
+    //
+    // Step 3: Playback
+    //
 
-        // I Channel Blur
-        uv.x += .01 * d;
-        c *= 6.0;
-        finalColor.xyz = Blur(uv, c, iTime, inTexture, linearSampler);
-        float i = rgb2yiq(finalColor.xyz).g;
+    kernel void playback(texture2d<half, access::sample> luma   [[ texture(0) ]],
+                         texture2d<half, access::sample> chroma [[ texture(1) ]],
+                         texture2d<half, access::write>  dst    [[ texture(2) ]],
+                         constant Uniforms               &u     [[ buffer(0)  ]],
+                         sampler                         sam    [[ sampler(0) ]],
+                         uint2                           gid    [[ thread_position_in_grid ]])
+    {
+        Coord2 uv = (Coord2(gid) + 0.5) / Coord2(dst.get_width(), dst.get_height());
 
-        // Q Channel Blur
-        uv.x += .005 * d;
-        c *= 2.50;
-        finalColor.xyz = Blur(uv, c, iTime, inTexture, linearSampler);
-        float q = rgb2yiq(finalColor.xyz).b;
+        // Exaggerate edges in the luma signal to compensate for the lost details
+        Coord2 reach = Coord2(0.003, 0.0);
+        float Y = luma.sample(sam, uv).x;
+        float sides = 0.5 * (luma.sample(sam, uv - reach).x + luma.sample(sam, uv + reach).x);
+        Y += u.SHARPENING * (Y - sides);
 
-        finalColor = float4(yiq2rgb(float3(y, i, q)) - pow(s + e * 2.0, 3.0), 1.0);
+        // The chroma signal arrives late, which moves the colors to the right
+        float2 IQ = float2(chroma.sample(sam, Coord2(uv.x - 0.012 * u.COLOR_DELAY, uv.y)).yz);
 
-        outTexture.write(finalColor, gid);
+        // Luma noise appears as fine grain, chroma noise as short streaks
+        int line = int(uv.y * FRAME_LINES);
+        Y  += u.NOISE * 0.10 * smoothRandom(uv.x * 400.0, line, u.FRAME * 4);
+        IQ += u.NOISE * 0.06 * float2(smoothRandom(uv.x * 25.0, line / 2, u.FRAME * 4 + 1),
+                                      smoothRandom(uv.x * 25.0, line / 2, u.FRAME * 4 + 2));
+
+        // The signal is weak while the recorder switches heads
+        float area = switchArea(uv.y);
+        Y += u.HEAD_SWITCHING * area * 0.4 * smoothRandom(uv.x * 60.0, line, u.FRAME * 4 + 3);
+
+        dst.write(Color4(YIQ2RGB(Color3(Y, IQ.x, IQ.y)), 1.0), gid);
     }
 }
