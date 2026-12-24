@@ -166,7 +166,8 @@ namespace crteasy {
         else
             mask_weight = float3(mask, mask, 1.0);
         
-        if (video_size.y >= u.SCANLINE_CUTOFF)
+        // Hide the scanlines in large windows. The highest value (1000) means never.
+        if (video_size.y >= u.SCANLINE_CUTOFF && u.SCANLINE_CUTOFF < 1000.0)
             scan_weight = 1.0;
         
         col2 = col;
