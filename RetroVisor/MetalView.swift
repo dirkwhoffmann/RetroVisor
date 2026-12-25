@@ -332,6 +332,7 @@ class MetalView: MTKView, Loggable, MTKViewDelegate {
               let dwn = self.dwn,
               var dst = self.dst,
               let drawable = view.currentDrawable,
+              let renderPass3 = view.currentRenderPassDescriptor,
               let commandBuffer = commandQueue.makeCommandBuffer()
         else {
             inFlightSemaphore.signal();
@@ -392,7 +393,6 @@ class MetalView: MTKView, Loggable, MTKViewDelegate {
         // Stage 4: Render a full quad on the screen
         //
 
-        guard let renderPass3 = view.currentRenderPassDescriptor else { return }
         renderPass3.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0)
 
         if let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: renderPass3) {

@@ -61,6 +61,12 @@ class PreferencesPanel: NSPanel {
 
     override var canBecomeMain: Bool { return isVisible }
 
+    override func close() {
+
+        UserSettings.save()
+        super.close()
+    }
+
     // Panels close when the user hits the escape key. Standard windows don't.
     override func cancelOperation(_ sender: Any?) { }
 }

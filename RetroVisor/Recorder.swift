@@ -21,6 +21,26 @@ protocol RecorderDelegate: AnyObject {
 
     func recorderDidStart()
     func recorderDidStop()
+    func recorderDidFail(error: Error)
+}
+
+enum RecorderError: LocalizedError {
+
+    case unsupportedVideoSettings
+    case unsupportedAudioSettings
+    case cannotWrite
+
+    var errorDescription: String? {
+
+        switch self {
+        case .unsupportedVideoSettings: return
+            "The selected video settings can't be combined. ProRes requires the MOV format and supports neither a custom bit rate nor a custom quality."
+        case .unsupportedAudioSettings: return
+            "The selected audio settings can't be combined. Please try a different sample rate or bit rate."
+        case .cannotWrite: return
+            "The video file can't be written."
+        }
+    }
 }
 
 @MainActor
@@ -40,6 +60,12 @@ class Recorder: Loggable {
     
     // The current recording state
     private(set) var recording: Bool = false
+
+    // Number of video files that are still being completed
+    private var unfinished: Int = 0
+
+    // Called when all video files have been completed
+    private var finishHandler: (() -> Void)?
 
     // The current frame number
     private(set) var frame: Int = 0
@@ -105,7 +131,7 @@ class Recorder: Loggable {
                     continue
                 }
                 
-                stopRecording { }
+                stopRecording()
             }
         }
         
@@ -115,7 +141,15 @@ class Recorder: Loggable {
             if remaining > 0 {
                 countdown = remaining - 1
             } else {
-                startRecording(to: url!, timestamp: timestamp)
+
+                self.countdown = nil
+
+                do {
+                    try startRecording(to: url!, timestamp: timestamp)
+                } catch {
+                    log("Frame \(frame): Can't start recording: \(error)", .error)
+                    delegate?.recorderDidFail(error: error)
+                }
             }
         }
 
@@ -172,6 +206,14 @@ class Recorder: Loggable {
 
             log("Frame \(frame): Failed to record frame", .warning)
             frameErrors += 1
+
+            // Give up if the file can't be written any more (e.g., if the disk is full)
+            if assetWriter?.status == .failed {
+
+                let error = assetWriter?.error ?? RecorderError.cannotWrite
+                stopRecording()
+                delegate?.recorderDidFail(error: error)
+            }
         }
     }
 
@@ -184,7 +226,7 @@ class Recorder: Loggable {
         }
     }
     
-    private func startRecording(to url: URL, timestamp: CMTime) {
+    private func startRecording(to url: URL, timestamp: CMTime) throws {
 
         log("Frame \(frame): startRecording(\(url), \(timestamp))")
         
@@ -195,13 +237,8 @@ class Recorder: Loggable {
             try? FileManager.default.removeItem(at: url)
         }
 
-        do {
-            assetWriter = try AVAssetWriter(outputURL: url,
+        let assetWriter = try AVAssetWriter(outputURL: url,
                                             fileType: settings.videoType.avFileType)
-        } catch {
-            log("Frame \(frame): Can't start recording: \(error)", .error)
-            return
-        }
 
         // Create settings
         var videoSettings = settings.makeVideoSettings()
@@ -215,25 +252,33 @@ class Recorder: Loggable {
         log("Video settings:\n\(videoSettings?.prettify ?? "nil")")
         log("Audio settings:\n\(audioSettings?.prettify ?? "nil")")
 
-        // Setup video input
-        videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
-        videoInput!.expectsMediaDataInRealTime = true
-        guard assetWriter!.canAdd(videoInput!) else {
-            fatalError("Can't add video input to asset writer")
+        // Setup video input. Unsupported settings must be sorted out first, because
+        // creating the input would crash the application.
+        guard assetWriter.canApply(outputSettings: videoSettings, forMediaType: .video) else {
+            throw RecorderError.unsupportedVideoSettings
         }
-        assetWriter!.add(videoInput!)
+        let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
+        videoInput.expectsMediaDataInRealTime = true
+        guard assetWriter.canAdd(videoInput) else { throw RecorderError.unsupportedVideoSettings }
+        assetWriter.add(videoInput)
 
-        // Setup audio input
-        audioInput = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)
-        audioInput!.expectsMediaDataInRealTime = true
-        guard assetWriter!.canAdd(audioInput!) else {
-            fatalError("Can't add audio input to asset writer")
+        // Setup audio input (if audio is recorded)
+        var audioInput: AVAssetWriterInput?
+        if let audioSettings = audioSettings {
+
+            guard assetWriter.canApply(outputSettings: audioSettings, forMediaType: .audio) else {
+                throw RecorderError.unsupportedAudioSettings
+            }
+            let input = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)
+            input.expectsMediaDataInRealTime = true
+            guard assetWriter.canAdd(input) else { throw RecorderError.unsupportedAudioSettings }
+            assetWriter.add(input)
+            audioInput = input
         }
-        assetWriter!.add(audioInput!)
 
         // Create pixel buffer adaptor
-        pixelBufferAdaptor = AVAssetWriterInputPixelBufferAdaptor(
-            assetWriterInput: videoInput!,
+        let pixelBufferAdaptor = AVAssetWriterInputPixelBufferAdaptor(
+            assetWriterInput: videoInput,
             sourcePixelBufferAttributes: [
                 kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
                 kCVPixelBufferWidthKey as String: width,
@@ -242,10 +287,14 @@ class Recorder: Loggable {
             ]
         )
 
-        assetWriter?.startWriting()
-        assetWriter?.startSession(atSourceTime: timestamp)
-        
-        countdown = nil
+        guard assetWriter.startWriting() else { throw assetWriter.error ?? RecorderError.cannotWrite }
+        assetWriter.startSession(atSourceTime: timestamp)
+
+        self.assetWriter = assetWriter
+        self.videoInput = videoInput
+        self.audioInput = audioInput
+        self.pixelBufferAdaptor = pixelBufferAdaptor
+
         recording = true
         frame = 0
         frameErrors = 0
@@ -253,13 +302,31 @@ class Recorder: Loggable {
         delegate?.recorderDidStart()
     }
 
-    private func stopRecording(completion: @Sendable @escaping () -> Void) {
+    private func stopRecording() {
 
         log("Frame \(frame): stopRecording")
         assert(recording)
 
-        videoInput?.markAsFinished()
-        assetWriter?.finishWriting { completion() }
+        // Complete the file. Without this step, it can't be opened.
+        if let writer = assetWriter, writer.status == .writing {
+
+            unfinished += 1
+            videoInput?.markAsFinished()
+            audioInput?.markAsFinished()
+            writer.finishWriting {
+
+                // Use the run loop instead of a task, because the main queue may be
+                // blocked while the application waits for its termination.
+                RunLoop.main.perform(inModes: [.common, .modalPanel]) {
+
+                    MainActor.assumeIsolated {
+
+                        self.unfinished -= 1
+                        if self.unfinished == 0 { self.finishHandler?(); self.finishHandler = nil }
+                    }
+                }
+            }
+        }
 
         log("\(frame) frames recorded with \(frameErrors) frame errors.", .info)
         recording = false
@@ -268,5 +335,16 @@ class Recorder: Loggable {
 
         delegate?.recorderDidStop()
     }
-    
+
+    // Stops a running recording and calls the handler when all files are complete.
+    // Returns false if there is nothing to wait for.
+    func finish(handler: @escaping () -> Void) -> Bool {
+
+        countdown = nil
+        if recording { stopRecording() }
+        if unfinished == 0 { return false }
+
+        finishHandler = handler
+        return true
+    }
 }

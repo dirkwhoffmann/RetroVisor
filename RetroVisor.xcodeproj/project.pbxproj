@@ -25,6 +25,7 @@
 		503FCC312E49BBE800EF49DA /* EffectWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 503FCC302E49BBE200EF49DA /* EffectWindow.swift */; };
 		503FCC332E4B016400EF49DA /* Shadowed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 503FCC322E4B016000EF49DA /* Shadowed.swift */; };
 		503FCC352E4B85BD00EF49DA /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 503FCC342E4B85B900EF49DA /* Settings.swift */; };
+		50BA965D2E3CFB4A006BA8DF /* UserSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BA965C2E3CFB4A006BA8DF /* UserSettings.swift */; };
 		504F539A2E59BC6600C5291F /* FilterLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504F53992E59BC5A00C5291F /* FilterLibrary.swift */; };
 		504F53A02E6173D000C5291F /* ColorSplitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504F539F2E6173C300C5291F /* ColorSplitter.swift */; };
 		504F53A22E6179BB00C5291F /* ColorSplitter.metal in Sources */ = {isa = PBXBuildFile; fileRef = 504F53A12E6179AE00C5291F /* ColorSplitter.metal */; };
@@ -78,6 +79,7 @@
 		503FCC302E49BBE200EF49DA /* EffectWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectWindow.swift; sourceTree = "<group>"; };
 		503FCC322E4B016000EF49DA /* Shadowed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shadowed.swift; sourceTree = "<group>"; };
 		503FCC342E4B85B900EF49DA /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		50BA965C2E3CFB4A006BA8DF /* UserSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserSettings.swift; sourceTree = "<group>"; };
 		504F53992E59BC5A00C5291F /* FilterLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterLibrary.swift; sourceTree = "<group>"; };
 		504F539F2E6173C300C5291F /* ColorSplitter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorSplitter.swift; sourceTree = "<group>"; };
 		504F53A12E6179AE00C5291F /* ColorSplitter.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = ColorSplitter.metal; sourceTree = "<group>"; };
@@ -150,6 +152,7 @@
 			isa = PBXGroup;
 			children = (
 				503FCC342E4B85B900EF49DA /* Settings.swift */,
+				50BA965C2E3CFB4A006BA8DF /* UserSettings.swift */,
 				503FCC1D2E4866FE00EF49DA /* PreferencesWindowController.swift */,
 				503FCC222E4868B200EF49DA /* PreferencesSplitViewController.swift */,
 				503FCC202E48687D00EF49DA /* SidebarViewController.swift */,
@@ -343,6 +346,7 @@
 				507ADD392E6EA72200BB7E10 /* Parser.swift in Sources */,
 				5069364D2E4EFD2D0037984F /* Shader.swift in Sources */,
 				503FCC352E4B85BD00EF49DA /* Settings.swift in Sources */,
+				50BA965D2E3CFB4A006BA8DF /* UserSettings.swift in Sources */,
 				509E84C32E57584400384C75 /* ImageToolbox.swift in Sources */,
 				50BA96512E3C80D6006BA8DF /* ViewController.swift in Sources */,
 				50BA96642E3FF0B3006BA8DF /* CrtEasy.metal in Sources */,
@@ -521,7 +525,7 @@
 				CODE_SIGN_ENTITLEMENTS = RetroVisor/RetroVisor.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 250916.5;
+				CURRENT_PROJECT_VERSION = 261225;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 3NG65ZLYW7;
 				ENABLE_APP_SANDBOX = YES;
@@ -537,7 +541,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.5;
-				MARKETING_VERSION = 1.0b4;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.dirkwhoffmann.de.RetroVisor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -555,7 +559,7 @@
 				CODE_SIGN_ENTITLEMENTS = RetroVisor/RetroVisor.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 250916.5;
+				CURRENT_PROJECT_VERSION = 261225;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 3NG65ZLYW7;
 				ENABLE_APP_SANDBOX = YES;
@@ -571,7 +575,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.5;
-				MARKETING_VERSION = 1.0b4;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.dirkwhoffmann.de.RetroVisor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;

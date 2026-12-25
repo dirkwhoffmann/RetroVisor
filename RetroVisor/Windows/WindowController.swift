@@ -94,6 +94,9 @@ class WindowController: NSWindowController, Loggable {
         // Setup the recorder
         recorder.delegate = self
 
+        // Restore the settings from the last session
+        UserSettings.load()
+
         // Launch the streamer
         streamer.enqueue(.start)
 
@@ -496,5 +499,11 @@ extension WindowController: RecorderDelegate {
     func recorderDidStop() {
 
         app.updateStatusBarMenuIcon(recording: false)
+    }
+
+    func recorderDidFail(error: Error) {
+
+        // Don't block the video stream that has triggered this call
+        Task { app.showRecorderAlert(error: error) }
     }
 }

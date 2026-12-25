@@ -63,6 +63,31 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         return !window.isVisible && !window.isMiniaturized
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+
+        UserSettings.save()
+
+        // Complete the video file first if a recording is in progress
+        let wait = recorder.finish { NSApp.reply(toApplicationShouldTerminate: true) }
+        return wait ? .terminateLater : .terminateNow
+    }
+
+    func showRecorderAlert(error: Error) {
+
+        let alert = NSAlert()
+        alert.messageText = "The recording has failed"
+        alert.informativeText = error.localizedDescription
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "OK")
+
+        // Show the alert on top of other applications in full screen mode
+        if windowController?.fillsScreen == true {
+            alert.window.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary]
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
+    }
+
     func showEffectWindow() {
 
         let sb = NSStoryboard(name: "Main", bundle: nil)

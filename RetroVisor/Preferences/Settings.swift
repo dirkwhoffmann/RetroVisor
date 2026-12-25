@@ -272,7 +272,16 @@ struct RecorderSettings {
             AVNumberOfChannelsKey: audioChannels,
             AVFormatIDKey: audioFormat.audioFormatID!,
         ]
-        if let bitRate = audioBitRate.value {
+        if audioFormat == .linearPCM {
+
+            // These values are mandatory for uncompressed audio
+            audioSettings[AVLinearPCMBitDepthKey] = 16
+            audioSettings[AVLinearPCMIsFloatKey] = false
+            audioSettings[AVLinearPCMIsBigEndianKey] = false
+            audioSettings[AVLinearPCMIsNonInterleaved] = false
+
+        } else if let bitRate = audioBitRate.value {
+
             audioSettings[AVEncoderBitRateKey] = bitRate
         }
         if let audioSampleRate = audioSampleRate.value {
