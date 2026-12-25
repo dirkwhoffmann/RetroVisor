@@ -309,17 +309,19 @@
                                 <modifierMask key="keyEquivalentModifierMask"/>
                                 <menu key="submenu" title="View" id="HyV-fh-RgO">
                                     <items>
-                                        <menuItem title="Freeze" keyEquivalent="f" id="Y75-Gy-Tjz">
+                                        <menuItem title="Freeze Effect Window" keyEquivalent="f" id="Y75-Gy-Tjz">
                                             <connections>
                                                 <action selector="freezeAction:" target="Ady-hI-5gd" id="Aix-qF-KGb"/>
                                             </connections>
                                         </menuItem>
-                                        <menuItem title="Fill Screen" keyEquivalent="f" id="fS7-qK-3mW">
+                                        <menuItem isSeparatorItem="YES" id="kR4-vS-2nA"/>
+                                        <menuItem title="Enter Full Screen Mode" keyEquivalent="f" id="fS7-qK-3mW">
                                             <modifierMask key="keyEquivalentModifierMask" control="YES" option="YES" command="YES"/>
                                             <connections>
                                                 <action selector="fillScreenAction:" target="Ady-hI-5gd" id="gT4-xN-8pL"/>
                                             </connections>
                                         </menuItem>
+                                        <menuItem isSeparatorItem="YES" id="mT8-wE-5jC"/>
                                         <menuItem title="Snap to Window" id="sW3-pL-7dN">
                                             <modifierMask key="keyEquivalentModifierMask"/>
                                             <connections>

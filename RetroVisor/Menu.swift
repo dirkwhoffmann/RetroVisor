@@ -41,7 +41,7 @@ extension AppDelegate: NSMenuItemValidation {
         freeze.target = self
 
         let fill = NSMenuItem(
-            title: "Fill Screen",
+            title: "Enter Full Screen Mode",
             action: #selector(fillScreenAction(_:)),
             keyEquivalent: "f"
         )
@@ -63,7 +63,7 @@ extension AppDelegate: NSMenuItemValidation {
         follow.target = self
 
         let background = NSMenuItem(
-            title: "Run in Background",
+            title: "Run Effect Window in Background",
             action: #selector(backgroundAction(_:)),
             keyEquivalent: ""
         )
@@ -83,7 +83,9 @@ extension AppDelegate: NSMenuItemValidation {
         )
 
         menu.addItem(freeze)
+        menu.addItem(NSMenuItem.separator())
         menu.addItem(fill)
+        menu.addItem(NSMenuItem.separator())
         menu.addItem(snap)
         menu.addItem(follow)
         menu.addItem(background)
@@ -111,9 +113,9 @@ extension AppDelegate: NSMenuItemValidation {
         case #selector(AppDelegate.fillScreenAction(_:)):
 
             if windowController?.fillsScreen == true {
-                menuItem.title = "Leave Full Screen"
+                menuItem.title = "Leave Full Screen Mode"
             } else {
-                menuItem.title = "Fill Screen"
+                menuItem.title = "Enter Full Screen Mode"
             }
             return windowController?.window?.isMiniaturized == false
 
