@@ -53,7 +53,7 @@ extension AppDelegate: NSMenuItemValidation {
             action: #selector(backgroundAction(_:)),
             keyEquivalent: ""
         )
-        freeze.target = self
+        background.target = self
 
         let record = NSMenuItem(
             title: "Start Recording",

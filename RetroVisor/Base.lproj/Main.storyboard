@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<document type="com.apple.InterfaceBuilder3.Cocoa.Storyboard.XIB" version="3.0" toolsVersion="24506" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" useAutolayout="YES">
+<document type="com.apple.InterfaceBuilder3.Cocoa.Storyboard.XIB" version="3.0" toolsVersion="25509" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" useAutolayout="YES">
     <dependencies>
         <deployment identifier="macosx"/>
-        <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="24506"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="25509"/>
         <capability name="NSView safe area layout guides" minToolsVersion="12.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
@@ -314,8 +314,17 @@
                                                 <action selector="freezeAction:" target="Ady-hI-5gd" id="Aix-qF-KGb"/>
                                             </connections>
                                         </menuItem>
+                                        <menuItem title="Fill Screen" keyEquivalent="f" id="fS7-qK-3mW">
+                                            <modifierMask key="keyEquivalentModifierMask" control="YES" option="YES" command="YES"/>
+                                            <connections>
+                                                <action selector="fillScreenAction:" target="Ady-hI-5gd" id="gT4-xN-8pL"/>
+                                            </connections>
+                                        </menuItem>
                                         <menuItem title="Run Effect Window in Background" id="zh6-Ra-91Z">
                                             <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="backgroundAction:" target="Ady-hI-5gd" id="hV2-cR-6bJ"/>
+                                            </connections>
                                         </menuItem>
                                         <menuItem isSeparatorItem="YES" id="hB3-LF-h0Y"/>
                                         <menuItem title="Reset Zoom" keyEquivalent="0" id="AcI-D1-wWT">
