@@ -80,6 +80,58 @@ final class Overlay {
     }
 }
 
+/* The Hint class superimposes a window with a short message that disappears on
+ * its own.
+ */
+@MainActor
+final class Hint {
+
+    private let view = NSView()
+
+    init(window: NSWindow, text: String, seconds: Double = 3.0) {
+
+        guard let contentView = window.contentView else { return }
+
+        view.wantsLayer = true
+        view.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.7).cgColor
+        view.layer?.cornerRadius = 12
+        view.translatesAutoresizingMaskIntoConstraints = false
+
+        let label = NSTextField(labelWithString: text)
+        label.font = .systemFont(ofSize: 20, weight: .medium)
+        label.textColor = .white
+        label.translatesAutoresizingMaskIntoConstraints = false
+
+        view.addSubview(label)
+        contentView.addSubview(view, positioned: .above, relativeTo: nil)
+        NSLayoutConstraint.activate([
+            label.topAnchor.constraint(equalTo: view.topAnchor, constant: 14),
+            label.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -14),
+            label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
+            label.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
+            view.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+            view.centerYAnchor.constraint(equalTo: contentView.centerYAnchor)
+        ])
+
+        Task { [weak self] in
+
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard let view = self?.view else { return }
+
+            await NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.5
+                view.animator().alphaValue = 0
+            }
+            self?.remove()
+        }
+    }
+
+    func remove() {
+
+        view.removeFromSuperview()
+    }
+}
+
 private final class ClickableImageView: NSImageView {
 
     var clickHandler: (() -> Void)?

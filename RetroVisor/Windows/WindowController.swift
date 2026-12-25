@@ -162,12 +162,16 @@ class WindowController: NSWindowController, Loggable {
 
         window.setFrame(screen.frame, display: true)
         window.orderFrontRegardless()
+
+        // The window lets all clicks through. Tell the user how to get back.
+        window.showHint("Press ⌃⌥⌘F to leave full screen mode")
     }
 
     func leaveFillScreen() {
 
         guard let window = effectWindow, window.fillsScreen else { return }
 
+        window.hideHint()
         window.orderOut(nil)
 
         // Bring back the Dock icon
@@ -181,6 +185,27 @@ class WindowController: NSWindowController, Loggable {
 
         window.setFrame(restoreFrame, display: true)
         window.orderFrontRegardless()
+    }
+
+    // Lets the green button fill the screen instead of zooming the window
+    private func connectZoomButton() {
+
+        let button = window?.standardWindowButton(.zoomButton)
+        button?.target = self
+        button?.action = #selector(zoomButtonAction(_:))
+    }
+
+    @objc private func zoomButtonAction(_ sender: Any?) {
+
+        if NSApp.currentEvent?.modifierFlags.contains(.option) == true {
+
+            window?.zoom(sender)
+
+        } else {
+
+            // Wait until the click has been processed, because the button disappears
+            Task { enterFillScreen() }
+        }
     }
 
     // Indicates if the window can be moved over another window
@@ -334,6 +359,7 @@ class WindowController: NSWindowController, Loggable {
         window.ignoresMouseEvents = false
         window.styleMask = [.titled, .closable, .resizable, .miniaturizable,
                             .fullSizeContentView]
+        connectZoomButton()
 
         Task { @MainActor [weak self] in
 

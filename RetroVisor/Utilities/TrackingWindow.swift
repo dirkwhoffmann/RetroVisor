@@ -148,6 +148,9 @@ class TrackingWindow: NSPanel, Loggable {
     override var canBecomeMain: Bool { !fillsScreen && isVisible }
     override var canBecomeKey: Bool { !fillsScreen && super.canBecomeKey }
 
+    // By default, this function clicks the green button, which has a different purpose
+    override func performZoom(_ sender: Any?) { zoom(sender) }
+
     // Panels close when the user hits the escape key. Standard windows don't.
     override func cancelOperation(_ sender: Any?) { }
 
