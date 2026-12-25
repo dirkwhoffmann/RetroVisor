@@ -37,15 +37,21 @@ class WindowController: NSWindowController, Loggable {
     private var restoreFrame: NSRect = .zero
     private var restoreFrozen: Bool = false
 
-    // The window the effect window is attached to
+    // The window that is followed by the effect window
     private var followed: WindowFinder.Candidate?
     private var followTimer: Timer?
+
+    // Distances between the edges of the effect window and the followed window
+    private var followMargins = NSEdgeInsets()
+
+    // The last frame set by the follow mode
+    private var followFrame: NSRect = .zero
 
     // Number of timer events since the followed window has moved
     private var followIdle: Int = 0
 
     // Indicates if the window follows another window
-    var isSnapped: Bool { return followed != nil }
+    var isFollowing: Bool { return followed != nil }
 
     // Indicates if the window is invisible (but still active)
     var invisible: Bool = false {
@@ -180,15 +186,32 @@ class WindowController: NSWindowController, Loggable {
     // Indicates if the window can be moved over another window
     var canSnap: Bool { return !fillsScreen && window?.isMiniaturized == false }
 
-    // Covers the window below the effect window and follows it (experimental)
+    // Covers the followed window or the window below the effect window (experimental)
     func snapToWindow() -> Bool {
+
+        guard canSnap, let window = effectWindow else { return false }
+
+        if let old = followed, let new = WindowFinder.window(id: old.id), new.isOnScreen {
+
+            window.setFrame(new.frame, display: true)
+            followed = new
+            return true
+        }
+
+        guard let target = WindowFinder.window(below: window.frame) else { return false }
+        window.setFrame(target.frame, display: true)
+        return true
+    }
+
+    // Locks to the window below the effect window and follows it (experimental)
+    func startFollowing() -> Bool {
 
         guard canSnap, let window = effectWindow else { return false }
         guard let target = WindowFinder.window(below: window.frame) else { return false }
 
-        unsnap()
-        window.setFrame(target.frame, display: true)
+        stopFollowing()
         followed = target
+        measureMargins()
 
         // Check frequently to stay close to the window while it is dragged
         let timer = Timer(timeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in
@@ -199,8 +222,7 @@ class WindowController: NSWindowController, Loggable {
         return true
     }
 
-    // Stops following the other window
-    func unsnap() {
+    func stopFollowing() {
 
         followTimer?.invalidate()
         followTimer = nil
@@ -208,11 +230,14 @@ class WindowController: NSWindowController, Loggable {
         followIdle = 0
     }
 
-    // Undoes a small movement that was too short to detach the window
-    private func realign() {
+    // Records the current position relative to the followed window
+    private func measureMargins() {
 
-        guard let window = effectWindow, let target = followed else { return }
-        if window.frame != target.frame { window.follow(target.frame) }
+        guard let frame = effectWindow?.frame, let target = followed?.frame else { return }
+
+        followMargins = NSEdgeInsets(top: target.maxY - frame.maxY, left: frame.minX - target.minX,
+                                     bottom: frame.minY - target.minY, right: target.maxX - frame.maxX)
+        followFrame = frame
     }
 
     // Adapts to the current position and size of the followed window
@@ -236,16 +261,28 @@ class WindowController: NSWindowController, Loggable {
         if !canSnap || !window.isOnActiveSpace { return }
 
         // Stop if the window has been closed
-        guard let new = WindowFinder.window(id: old.id) else { unsnap(); return }
+        guard let new = WindowFinder.window(id: old.id) else { stopFollowing(); return }
 
         // Pause while the window is hidden or minimized
         if !new.isOnScreen { return }
 
         if new.frame != old.frame {
 
+            // Keep the new position if the user has moved or resized the effect window
+            if window.frame != followFrame { measureMargins() }
+
+            // Keep the distances to all edges, but don't get too small
+            let margins = followMargins
+            let width = max(new.frame.width - margins.left - margins.right, WindowFinder.minSize.width)
+            let height = max(new.frame.height - margins.top - margins.bottom, WindowFinder.minSize.height)
+
+            window.follow(NSRect(x: new.frame.minX + margins.left,
+                                 y: new.frame.maxY - margins.top - height,
+                                 width: width, height: height))
+
             followed = new
+            followFrame = window.frame
             followIdle = 0
-            window.follow(new.frame)
         }
     }
 
@@ -311,12 +348,6 @@ class WindowController: NSWindowController, Loggable {
 @MainActor
 extension WindowController: TrackingWindowDelegate {
 
-    func windowDidStartLiveResize(_ window: TrackingWindow) {
-
-        // The user wants a different size
-        unsnap()
-    }
-
     func windowDidStartResize(_ window: TrackingWindow) {
 
         metalView!.intensity.target = 1.0
@@ -343,18 +374,7 @@ extension WindowController: TrackingWindowDelegate {
         metalView!.intensity.steps = 25
     }
 
-    func windowDidDrag(_ window: TrackingWindow, frame: NSRect) {
-
-        guard let origin = followed?.frame.origin else { return }
-
-        // Detach if the user wants a different position. Ignore small movements,
-        // because they also occur in clicks and double-clicks.
-        if hypot(frame.minX - origin.x, frame.minY - origin.y) > 10 { unsnap() }
-    }
-
     func windowDidStopDrag(_ window: TrackingWindow) {
-
-        realign()
 
         metalView!.intensity.target = 0.0
         metalView!.intensity.steps = 25
@@ -365,7 +385,6 @@ extension WindowController: TrackingWindowDelegate {
 
     func windowWasDoubleClicked(_ window: TrackingWindow) {
 
-        realign()
         freeze()
     }
 

@@ -45,7 +45,6 @@ protocol TrackingWindowDelegate {
     func windowDidStartDrag(_ window: TrackingWindow)
     func windowDidDrag(_ window: TrackingWindow, frame: NSRect)
     func windowDidStopDrag(_ window: TrackingWindow)
-    func windowDidStartLiveResize(_ window: TrackingWindow)
     func windowDidStartResize(_ window: TrackingWindow)
     func windowDidResize(_ window: TrackingWindow, frame: NSRect)
     func windowDidMove(_ window: TrackingWindow, frame: NSRect)
@@ -60,7 +59,6 @@ extension TrackingWindowDelegate {
     func windowDidStartDrag(_ window: TrackingWindow) {}
     func windowDidDrag(_ window: TrackingWindow, frame: NSRect) {}
     func windowDidStopDrag(_ window: TrackingWindow) {}
-    func windowDidStartLiveResize(_ window: TrackingWindow) {}
     func windowDidStartResize(_ window: TrackingWindow) {}
     func windowDidResize(_ window: TrackingWindow, frame: NSRect) {}
     func windowDidMove(_ window: TrackingWindow, frame: NSRect) {}
@@ -289,13 +287,6 @@ class TrackingWindow: NSPanel, Loggable {
 }
 
 extension TrackingWindow : NSWindowDelegate {
-
-    // Called if the user resizes the window (in contrast to the program)
-    func windowWillStartLiveResize(_ notification: Notification) {
-
-        log("windowDidStartLiveResize(\(self))")
-        trackingDelegate?.windowDidStartLiveResize(self)
-    }
 
     func windowDidResize(_ notification: Notification) {
 

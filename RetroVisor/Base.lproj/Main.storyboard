@@ -326,6 +326,12 @@
                                                 <action selector="snapAction:" target="Ady-hI-5gd" id="uY6-mB-2kX"/>
                                             </connections>
                                         </menuItem>
+                                        <menuItem title="Follow Window" id="fW5-tR-9cH">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="followAction:" target="Ady-hI-5gd" id="xZ8-kD-4vQ"/>
+                                            </connections>
+                                        </menuItem>
                                         <menuItem title="Run Effect Window in Background" id="zh6-Ra-91Z">
                                             <modifierMask key="keyEquivalentModifierMask"/>
                                             <connections>

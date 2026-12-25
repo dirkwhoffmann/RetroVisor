@@ -55,6 +55,13 @@ extension AppDelegate: NSMenuItemValidation {
         )
         snap.target = self
 
+        let follow = NSMenuItem(
+            title: "Follow Window",
+            action: #selector(followAction(_:)),
+            keyEquivalent: ""
+        )
+        follow.target = self
+
         let background = NSMenuItem(
             title: "Run in Background",
             action: #selector(backgroundAction(_:)),
@@ -78,6 +85,7 @@ extension AppDelegate: NSMenuItemValidation {
         menu.addItem(freeze)
         menu.addItem(fill)
         menu.addItem(snap)
+        menu.addItem(follow)
         menu.addItem(background)
         menu.addItem(NSMenuItem.separator())
         menu.addItem(record)
@@ -111,12 +119,17 @@ extension AppDelegate: NSMenuItemValidation {
 
         case #selector(AppDelegate.snapAction(_:)):
 
-            if windowController?.isSnapped == true {
-                menuItem.title = "Detach from Window"
-            } else {
-                menuItem.title = "Snap to Window"
-            }
             return windowController?.canSnap == true
+
+        case #selector(AppDelegate.followAction(_:)):
+
+            if windowController?.isFollowing == true {
+                menuItem.title = "Stop Following Window"
+                return true
+            } else {
+                menuItem.title = "Follow Window"
+                return windowController?.canSnap == true
+            }
 
         case #selector(AppDelegate.backgroundAction(_:)):
 
@@ -159,10 +172,16 @@ extension AppDelegate: NSMenuItemValidation {
 
     @IBAction func snapAction(_ sender: NSMenuItem) {
 
+        // Tell the user if there is no window below the effect window
+        if windowController?.snapToWindow() == false { NSSound.beep() }
+    }
+
+    @IBAction func followAction(_ sender: NSMenuItem) {
+
         if let controller = windowController {
-            if controller.isSnapped {
-                controller.unsnap()
-            } else if !controller.snapToWindow() {
+            if controller.isFollowing {
+                controller.stopFollowing()
+            } else if !controller.startFollowing() {
                 // There is no window below the effect window
                 NSSound.beep()
             }
