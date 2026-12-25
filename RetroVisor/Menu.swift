@@ -125,21 +125,13 @@ extension AppDelegate: NSMenuItemValidation {
 
         case #selector(AppDelegate.followAction(_:)):
 
-            if windowController?.isFollowing == true {
-                menuItem.title = "Stop Following Window"
-                return true
-            } else {
-                menuItem.title = "Follow Window"
-                return windowController?.canSnap == true
-            }
+            let following = windowController?.isFollowing == true
+            menuItem.state = following ? .on : .off
+            return following || windowController?.canSnap == true
 
         case #selector(AppDelegate.backgroundAction(_:)):
 
-            if windowController?.invisible == true {
-                menuItem.title = "Run Effect Window in Foreground"
-            } else {
-                menuItem.title = "Run Effect Window in Background"
-            }
+            menuItem.state = windowController?.invisible == true ? .on : .off
             return true
 
         case #selector(AppDelegate.recorderAction(_:)):
