@@ -165,6 +165,9 @@ class WindowController: NSWindowController, Loggable {
 
         // The window lets all clicks through. Tell the user how to get back.
         window.showHint("Press ⌃⌥⌘F to leave full screen mode")
+
+        // Keep the settings accessible
+        app.preferencesPanel?.joinsFullScreen = true
     }
 
     func leaveFillScreen() {
@@ -185,6 +188,7 @@ class WindowController: NSWindowController, Loggable {
 
         window.setFrame(restoreFrame, display: true)
         window.orderFrontRegardless()
+        app.preferencesPanel?.joinsFullScreen = false
     }
 
     // Lets the green button fill the screen instead of zooming the window

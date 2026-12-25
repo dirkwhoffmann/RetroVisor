@@ -76,6 +76,13 @@ extension AppDelegate: NSMenuItemValidation {
         )
         record.target = self
 
+        let settings = NSMenuItem(
+            title: "Settings…",
+            action: #selector(showPreferencesWindow(_:)),
+            keyEquivalent: ","
+        )
+        settings.target = self
+
         let quit = NSMenuItem(
             title: "Quit \(Bundle.main.appName)",
             action: #selector(NSApplication.terminate(_:)),
@@ -92,6 +99,8 @@ extension AppDelegate: NSMenuItemValidation {
         menu.addItem(NSMenuItem.separator())
         menu.addItem(record)
         menu.addItem(NSMenuItem.separator())
+        menu.addItem(settings)
+        menu.addItem(NSMenuItem.separator())
         menu.addItem(quit)
 
         statusItem?.menu = menu
@@ -103,11 +112,7 @@ extension AppDelegate: NSMenuItemValidation {
 
         case #selector(AppDelegate.freezeAction(_:)):
 
-            if windowController?.isFrozen == true {
-                menuItem.title = "Unfreeze Effect Window"
-            } else {
-                menuItem.title = "Freeze Effect Window"
-            }
+            menuItem.state = windowController?.isFrozen == true ? .on : .off
             return windowController?.fillsScreen != true
 
         case #selector(AppDelegate.fillScreenAction(_:)):
@@ -220,7 +225,7 @@ extension AppDelegate: NSMenuItemValidation {
     @IBAction func loadSettingsAction(_ sender: NSMenuItem) {
         
         let panel = NSOpenPanel()
-        panel.title = "Load Settings"
+        panel.title = "Load Shader Settings"
         panel.allowedContentTypes = [.plainText]
         
         if panel.runModal() == .OK {
@@ -243,7 +248,7 @@ extension AppDelegate: NSMenuItemValidation {
     @IBAction func saveSettingsAction(_ sender: NSMenuItem) {
         
         let panel = NSSavePanel()
-        panel.title = "Save Settings"
+        panel.title = "Save Shader Settings"
         panel.allowedContentTypes = [.plainText]
         panel.nameFieldStringValue = "settings.txt"
         

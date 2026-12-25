@@ -91,18 +91,31 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    // The settings window if it is open
+    var preferencesPanel: PreferencesPanel? {
+        return NSApp.windows.lazy.compactMap { $0 as? PreferencesPanel }.first { $0.isVisible || $0.isMiniaturized }
+    }
+
     @IBAction func showPreferencesWindow(_ sender: Any?) {
+
+        // Reuse the window if it is already open
+        if let panel = preferencesPanel {
+
+            panel.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
 
         let storyboard = NSStoryboard(name: "Main", bundle: nil)
         if let wc = storyboard.instantiateController(withIdentifier: "PreferencesWindowController") as? NSWindowController {
 
             wc.window?.level = .floating
+            (wc.window as? PreferencesPanel)?.joinsFullScreen = windowController?.fillsScreen == true
             wc.showWindow(self)
             wc.window?.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
         }
     }
-
 }
 
 extension Bundle {

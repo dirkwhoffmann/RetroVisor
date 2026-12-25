@@ -24,7 +24,7 @@
                                             </connections>
                                         </menuItem>
                                         <menuItem isSeparatorItem="YES" id="VOq-y0-SEH"/>
-                                        <menuItem title="Preferences…" keyEquivalent="," id="BOF-NM-1cW">
+                                        <menuItem title="Settings…" keyEquivalent="," id="BOF-NM-1cW">
                                             <connections>
                                                 <action selector="showPreferencesWindow:" target="Voe-Tx-rLC" id="Vqs-G5-j7K"/>
                                             </connections>
@@ -65,18 +65,19 @@
                                 <modifierMask key="keyEquivalentModifierMask"/>
                                 <menu key="submenu" title="File" id="bib-Uj-vzu">
                                     <items>
-                                        <menuItem title="Load Settings..." id="scf-aW-kfh">
+                                        <menuItem title="Load Shader Settings…" id="scf-aW-kfh">
                                             <modifierMask key="keyEquivalentModifierMask"/>
                                             <connections>
                                                 <action selector="loadSettingsAction:" target="Ady-hI-5gd" id="Rah-j1-1hu"/>
                                             </connections>
                                         </menuItem>
-                                        <menuItem title="Save Settings..." id="pj9-ce-G1J">
+                                        <menuItem title="Save Shader Settings…" id="pj9-ce-G1J">
                                             <modifierMask key="keyEquivalentModifierMask"/>
                                             <connections>
                                                 <action selector="saveSettingsAction:" target="Ady-hI-5gd" id="En5-3O-0aC"/>
                                             </connections>
                                         </menuItem>
+                                        <menuItem isSeparatorItem="YES" id="lN6-cY-8rT"/>
                                         <menuItem title="Start Recording" keyEquivalent="r" id="eYt-ET-xw9">
                                             <connections>
                                                 <action selector="recorderAction:" target="Ady-hI-5gd" id="odY-9p-gES"/>
@@ -356,25 +357,6 @@
                                                 <action selector="zoomOut:" target="Ady-hI-5gd" id="Nsl-Yd-NYI"/>
                                             </connections>
                                         </menuItem>
-                                        <menuItem title="Show Toolbar" hidden="YES" keyEquivalent="t" id="snW-S8-Cw5">
-                                            <modifierMask key="keyEquivalentModifierMask" option="YES" command="YES"/>
-                                            <connections>
-                                                <action selector="toggleToolbarShown:" target="Ady-hI-5gd" id="BXY-wc-z0C"/>
-                                            </connections>
-                                        </menuItem>
-                                        <menuItem title="Customize Toolbar…" hidden="YES" id="1UK-8n-QPP">
-                                            <modifierMask key="keyEquivalentModifierMask"/>
-                                            <connections>
-                                                <action selector="runToolbarCustomizationPalette:" target="Ady-hI-5gd" id="pQI-g3-MTW"/>
-                                            </connections>
-                                        </menuItem>
-                                        <menuItem isSeparatorItem="YES" hidden="YES" id="Ix6-PZ-34d"/>
-                                        <menuItem title="Show Sidebar" hidden="YES" keyEquivalent="s" id="kIP-vf-haE">
-                                            <modifierMask key="keyEquivalentModifierMask" control="YES" command="YES"/>
-                                            <connections>
-                                                <action selector="toggleSidebar:" target="Ady-hI-5gd" id="iwa-gc-5KM"/>
-                                            </connections>
-                                        </menuItem>
                                         <menuItem title="Enter Full Screen" hidden="YES" keyEquivalent="f" id="4J7-dP-txa">
                                             <modifierMask key="keyEquivalentModifierMask" control="YES" command="YES"/>
                                             <connections>
@@ -591,7 +573,7 @@
         <scene sceneID="Uwc-Dm-x2C">
             <objects>
                 <windowController storyboardIdentifier="PreferencesWindowController" id="uwa-VG-Fwq" customClass="PreferencesWindowController" customModule="RetroVisor" customModuleProvider="target" sceneMemberID="viewController">
-                    <window key="window" title="Window" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" frameAutosaveName="" animationBehavior="default" titlebarAppearsTransparent="YES" titleVisibility="hidden" id="TY3-kr-Kar">
+                    <window key="window" title="Window" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" frameAutosaveName="" animationBehavior="default" titlebarAppearsTransparent="YES" titleVisibility="hidden" id="TY3-kr-Kar" customClass="PreferencesPanel" customModule="RetroVisor" customModuleProvider="target">
                         <windowStyleMask key="styleMask" titled="YES" closable="YES" miniaturizable="YES" resizable="YES" fullSizeContentView="YES"/>
                         <windowPositionMask key="initialPositionMask" leftStrut="YES" rightStrut="YES" topStrut="YES" bottomStrut="YES"/>
                         <rect key="contentRect" x="255" y="323" width="480" height="270"/>
