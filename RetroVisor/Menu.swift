@@ -48,6 +48,13 @@ extension AppDelegate: NSMenuItemValidation {
         fill.keyEquivalentModifierMask = [.control, .option, .command]
         fill.target = self
 
+        let snap = NSMenuItem(
+            title: "Snap to Window",
+            action: #selector(snapAction(_:)),
+            keyEquivalent: ""
+        )
+        snap.target = self
+
         let background = NSMenuItem(
             title: "Run in Background",
             action: #selector(backgroundAction(_:)),
@@ -70,6 +77,7 @@ extension AppDelegate: NSMenuItemValidation {
 
         menu.addItem(freeze)
         menu.addItem(fill)
+        menu.addItem(snap)
         menu.addItem(background)
         menu.addItem(NSMenuItem.separator())
         menu.addItem(record)
@@ -100,6 +108,10 @@ extension AppDelegate: NSMenuItemValidation {
                 menuItem.title = "Fill Screen"
             }
             return windowController?.window?.isMiniaturized == false
+
+        case #selector(AppDelegate.snapAction(_:)):
+
+            return windowController?.canSnap == true
 
         case #selector(AppDelegate.backgroundAction(_:)):
 
@@ -138,6 +150,12 @@ extension AppDelegate: NSMenuItemValidation {
     @IBAction func fillScreenAction(_ sender: NSMenuItem) {
 
         windowController?.toggleFillScreen()
+    }
+
+    @IBAction func snapAction(_ sender: NSMenuItem) {
+
+        // Tell the user if there is no window below the effect window
+        if windowController?.snapToWindow() == false { NSSound.beep() }
     }
 
     @IBAction func backgroundAction(_ sender: NSMenuItem) {

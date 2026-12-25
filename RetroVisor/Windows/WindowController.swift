@@ -167,6 +167,19 @@ class WindowController: NSWindowController, Loggable {
         window.orderFrontRegardless()
     }
 
+    // Indicates if the window can be moved over another window
+    var canSnap: Bool { return !fillsScreen && window?.isMiniaturized == false }
+
+    // Covers the window below the effect window (experimental)
+    func snapToWindow() -> Bool {
+
+        guard canSnap, let window = effectWindow else { return false }
+        guard let target = WindowFinder.window(below: window.frame) else { return false }
+
+        window.setFrame(target, display: true)
+        return true
+    }
+
     @objc func screenParametersDidChange(_ notification: Notification) {
 
         guard let window = effectWindow, window.fillsScreen else { return }

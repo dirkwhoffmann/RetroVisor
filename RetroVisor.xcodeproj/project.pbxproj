@@ -47,6 +47,7 @@
 		50BA96562E3C80D6006BA8DF /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 50BA96482E3C80D6006BA8DF /* Main.storyboard */; };
 		50BA96592E3C80F5006BA8DF /* TrackingWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BA96582E3C80F2006BA8DF /* TrackingWindow.swift */; };
 		50BA96592E3CFB46006BA8DF /* HotKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BA96582E3CFB43006BA8DF /* HotKey.swift */; };
+		50BA965B2E3CFB4A006BA8DF /* WindowFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BA965A2E3CFB4A006BA8DF /* WindowFinder.swift */; };
 		50BA965B2E3D4865006BA8DF /* Animated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BA965A2E3D4861006BA8DF /* Animated.swift */; };
 		50BA965F2E3F6AA1006BA8DF /* Credits.rtf in Resources */ = {isa = PBXBuildFile; fileRef = 50BA965E2E3F6AA1006BA8DF /* Credits.rtf */; };
 		50BA96642E3FF0B3006BA8DF /* CrtEasy.metal in Sources */ = {isa = PBXBuildFile; fileRef = 50BA96632E3FF0B3006BA8DF /* CrtEasy.metal */; };
@@ -103,6 +104,7 @@
 		50BA964D2E3C80D6006BA8DF /* Shaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Shaders.metal; sourceTree = "<group>"; };
 		50BA96582E3C80F2006BA8DF /* TrackingWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingWindow.swift; sourceTree = "<group>"; };
 		50BA96582E3CFB43006BA8DF /* HotKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKey.swift; sourceTree = "<group>"; };
+		50BA965A2E3CFB4A006BA8DF /* WindowFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowFinder.swift; sourceTree = "<group>"; };
 		50BA965A2E3D4861006BA8DF /* Animated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Animated.swift; sourceTree = "<group>"; };
 		50BA965E2E3F6AA1006BA8DF /* Credits.rtf */ = {isa = PBXFileReference; lastKnownFileType = text.rtf; path = Credits.rtf; sourceTree = "<group>"; };
 		50BA96632E3FF0B3006BA8DF /* CrtEasy.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = CrtEasy.metal; sourceTree = "<group>"; };
@@ -139,6 +141,7 @@
 				503FCC322E4B016000EF49DA /* Shadowed.swift */,
 				50BA96582E3C80F2006BA8DF /* TrackingWindow.swift */,
 				50BA96582E3CFB43006BA8DF /* HotKey.swift */,
+				50BA965A2E3CFB4A006BA8DF /* WindowFinder.swift */,
 			);
 			path = Utilities;
 			sourceTree = "<group>";
@@ -332,6 +335,7 @@
 				503FCC2D2E48F5A300EF49DA /* Recorder.swift in Sources */,
 				50BA96592E3C80F5006BA8DF /* TrackingWindow.swift in Sources */,
 				50BA96592E3CFB46006BA8DF /* HotKey.swift in Sources */,
+				50BA965B2E3CFB4A006BA8DF /* WindowFinder.swift in Sources */,
 				50DE5B842E4CDB08002C07EC /* Loggable.swift in Sources */,
 				50BA966D2E40C3CB006BA8DF /* ShaderTableCellViews.swift in Sources */,
 				50292D942E471A330084CFE3 /* PermissionWindowController.swift in Sources */,
