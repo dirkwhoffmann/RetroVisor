@@ -174,6 +174,19 @@ class TrackingWindow: NSPanel, Loggable {
 
     }
 
+    /* Checks if the system resizes the window when it is dragged at this point.
+     * There is no official way to find out. The values have been measured: The
+     * system uses a small stripe along the edges and a triangle in the corners.
+     */
+    private func isOnBorder(_ point: NSPoint) -> Bool {
+
+        if !styleMask.contains(.resizable) { return false }
+
+        let dx = min(point.x, frame.width - point.x)
+        let dy = min(point.y, frame.height - point.y)
+        return dx < 4 || dy < 4 || dx + dy < 22
+    }
+
     override func sendEvent(_ event: NSEvent) {
 
         super.sendEvent(event)
@@ -188,6 +201,11 @@ class TrackingWindow: NSPanel, Loggable {
 
                log("windowWasDoubleClicked(\(self))")
                 trackingDelegate?.windowWasDoubleClicked(self)
+
+            } else if isOnBorder(event.locationInWindow) {
+
+                // Leave this click to the system, which resizes the window
+                leftMouseDown = false
 
             } else {
 
