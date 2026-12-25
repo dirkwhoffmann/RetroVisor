@@ -37,6 +37,16 @@ class WindowController: NSWindowController, Loggable {
     private var restoreFrame: NSRect = .zero
     private var restoreFrozen: Bool = false
 
+    // The window the effect window is attached to
+    private var followed: WindowFinder.Candidate?
+    private var followTimer: Timer?
+
+    // Number of timer events since the followed window has moved
+    private var followIdle: Int = 0
+
+    // Indicates if the window follows another window
+    var isSnapped: Bool { return followed != nil }
+
     // Indicates if the window is invisible (but still active)
     var invisible: Bool = false {
         didSet {
@@ -170,14 +180,73 @@ class WindowController: NSWindowController, Loggable {
     // Indicates if the window can be moved over another window
     var canSnap: Bool { return !fillsScreen && window?.isMiniaturized == false }
 
-    // Covers the window below the effect window (experimental)
+    // Covers the window below the effect window and follows it (experimental)
     func snapToWindow() -> Bool {
 
         guard canSnap, let window = effectWindow else { return false }
         guard let target = WindowFinder.window(below: window.frame) else { return false }
 
-        window.setFrame(target, display: true)
+        unsnap()
+        window.setFrame(target.frame, display: true)
+        followed = target
+
+        // Check frequently to stay close to the window while it is dragged
+        let timer = Timer(timeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.follow() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        followTimer = timer
         return true
+    }
+
+    // Stops following the other window
+    func unsnap() {
+
+        followTimer?.invalidate()
+        followTimer = nil
+        followed = nil
+        followIdle = 0
+    }
+
+    // Undoes a small movement that was too short to detach the window
+    private func realign() {
+
+        guard let window = effectWindow, let target = followed else { return }
+        if window.frame != target.frame { window.follow(target.frame) }
+    }
+
+    // Adapts to the current position and size of the followed window
+    private func follow() {
+
+        guard let window = effectWindow, let old = followed else { return }
+
+        // Finish up when the window has come to rest
+        followIdle += 1
+        if followIdle == 25 {
+
+            updateOutputSize()
+            streamer.updateRects()
+            streamer.relaunchIfNeeded()
+        }
+
+        // From then on, check less often
+        if followIdle > 25 && followIdle % 4 != 0 { return }
+
+        // Pause while the effect window is somewhere else
+        if !canSnap || !window.isOnActiveSpace { return }
+
+        // Stop if the window has been closed
+        guard let new = WindowFinder.window(id: old.id) else { unsnap(); return }
+
+        // Pause while the window is hidden or minimized
+        if !new.isOnScreen { return }
+
+        if new.frame != old.frame {
+
+            followed = new
+            followIdle = 0
+            window.follow(new.frame)
+        }
     }
 
     @objc func screenParametersDidChange(_ notification: Notification) {
@@ -242,6 +311,12 @@ class WindowController: NSWindowController, Loggable {
 @MainActor
 extension WindowController: TrackingWindowDelegate {
 
+    func windowDidStartLiveResize(_ window: TrackingWindow) {
+
+        // The user wants a different size
+        unsnap()
+    }
+
     func windowDidStartResize(_ window: TrackingWindow) {
 
         metalView!.intensity.target = 1.0
@@ -263,11 +338,23 @@ extension WindowController: TrackingWindowDelegate {
 
     func windowDidStartDrag(_ window: TrackingWindow) {
 
+
         metalView!.intensity.target = 1.0
         metalView!.intensity.steps = 25
     }
 
+    func windowDidDrag(_ window: TrackingWindow, frame: NSRect) {
+
+        guard let origin = followed?.frame.origin else { return }
+
+        // Detach if the user wants a different position. Ignore small movements,
+        // because they also occur in clicks and double-clicks.
+        if hypot(frame.minX - origin.x, frame.minY - origin.y) > 10 { unsnap() }
+    }
+
     func windowDidStopDrag(_ window: TrackingWindow) {
+
+        realign()
 
         metalView!.intensity.target = 0.0
         metalView!.intensity.steps = 25
@@ -278,6 +365,7 @@ extension WindowController: TrackingWindowDelegate {
 
     func windowWasDoubleClicked(_ window: TrackingWindow) {
 
+        realign()
         freeze()
     }
 

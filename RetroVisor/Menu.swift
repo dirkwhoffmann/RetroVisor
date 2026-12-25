@@ -111,6 +111,11 @@ extension AppDelegate: NSMenuItemValidation {
 
         case #selector(AppDelegate.snapAction(_:)):
 
+            if windowController?.isSnapped == true {
+                menuItem.title = "Detach from Window"
+            } else {
+                menuItem.title = "Snap to Window"
+            }
             return windowController?.canSnap == true
 
         case #selector(AppDelegate.backgroundAction(_:)):
@@ -154,8 +159,14 @@ extension AppDelegate: NSMenuItemValidation {
 
     @IBAction func snapAction(_ sender: NSMenuItem) {
 
-        // Tell the user if there is no window below the effect window
-        if windowController?.snapToWindow() == false { NSSound.beep() }
+        if let controller = windowController {
+            if controller.isSnapped {
+                controller.unsnap()
+            } else if !controller.snapToWindow() {
+                // There is no window below the effect window
+                NSSound.beep()
+            }
+        }
     }
 
     @IBAction func backgroundAction(_ sender: NSMenuItem) {
