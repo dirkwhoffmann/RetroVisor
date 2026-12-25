@@ -9,6 +9,7 @@
 
 // This shader is an experimental MSL port of
 // https://github.com/libretro/common-shaders/blob/master/crt/shaders/crt-easymode.cg
+// The original is called "CRT Shader by EasyMode" and is licensed under the GPL.
 
 #include <metal_stdlib>
 

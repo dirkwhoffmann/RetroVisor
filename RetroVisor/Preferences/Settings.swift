@@ -260,6 +260,9 @@ struct RecorderSettings {
         if let resolution = size.value {
             settings[AVVideoWidthKey] = resolution.width
             settings[AVVideoHeightKey] = resolution.height
+
+            // Keep the proportions and fill the rest with black bars
+            settings[AVVideoScalingModeKey] = AVVideoScalingModeResizeAspect
         }
         return settings
     }

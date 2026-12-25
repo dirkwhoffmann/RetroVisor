@@ -13,6 +13,11 @@ All third-party assets and inspirations are credited here to ensure proper attri
   **License:** Pixabay License (Free to use, no attribution required; attribution provided voluntarily)  
   **Remark:** This image is included in the project assets and is subject to the Pixabay License terms.
 
+## Third-Party Code
+- **CRT Easy shader:** This shader is a Metal port of [CRT-Easymode](https://github.com/libretro/common-shaders/blob/master/crt/shaders/crt-easymode.cg) ("CRT Shader by EasyMode").  
+  **Author:** EasyMode  
+  **License:** GPL
+
 ## Code Inspiration
   RetroVisor was inspired by the open-source project [ShaderGlass](https://github.com/mausimus/ShaderGlass), which pioneered the concept of applying CRT shader overlays on Windows. While RetroVisor is an independent implementation, ShaderGlass served as a conceptual and inspirational starting point.
 

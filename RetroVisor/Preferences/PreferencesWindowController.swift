@@ -55,8 +55,10 @@ class PreferencesPanel: NSPanel {
     override func awakeFromNib() {
 
         super.awakeFromNib()
-        hidesOnDeactivate = false
-        isExcludedFromWindowsMenu = false
+        MainActor.assumeIsolated {
+            hidesOnDeactivate = false
+            isExcludedFromWindowsMenu = false
+        }
     }
 
     override var canBecomeMain: Bool { return isVisible }

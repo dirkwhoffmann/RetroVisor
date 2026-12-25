@@ -246,7 +246,7 @@ class Recorder: Loggable {
 
         // Add required parameters if not yet provided
         if videoSettings?[AVVideoWidthKey] == nil { videoSettings?[AVVideoWidthKey] = width }
-        if audioSettings?[AVVideoHeightKey] == nil { videoSettings?[AVVideoHeightKey] = height }
+        if videoSettings?[AVVideoHeightKey] == nil { videoSettings?[AVVideoHeightKey] = height }
         if audioSettings?[AVSampleRateKey] == nil { audioSettings?[AVSampleRateKey] = 44100 }
 
         log("Video settings:\n\(videoSettings?.prettify ?? "nil")")
